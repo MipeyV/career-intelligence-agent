@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from career_intelligence.evaluation import evaluate_dataset
+from career_intelligence.evaluation.service import evaluate_dataset
 
 
 def main():

@@ -120,8 +120,8 @@ def main() -> None:
         matching_smoke = (
             "from pathlib import Path; "
             "from career_intelligence.config import load_configuration; "
-            "from career_intelligence.matching import load_policy, matching_template, "
-            "MatchingReview, assess_matching; "
+            "from career_intelligence.analysis.matching.service import "
+            "load_policy, matching_template, MatchingReview, assess_matching; "
             f"profile = load_configuration(Path({str(root / 'conf/settings.yml')!r})).profile; "
             f"policy = load_policy(Path({str(root / 'conf/matching.example.yml')!r})); "
             "revision = {'job_id': 'synthetic', 'number': 1, "
@@ -137,8 +137,8 @@ def main() -> None:
         proposal_smoke = (
             "import asyncio, json; from pathlib import Path; "
             "from career_intelligence.config import load_configuration; "
-            "from career_intelligence.matching import load_policy; "
-            "from career_intelligence.matching_proposals import replay_matching_proposal; "
+            "from career_intelligence.analysis.matching.service import load_policy; "
+            "from career_intelligence.analysis.matching.proposals import replay_matching_proposal; "
             f"loaded = load_configuration(Path({str(root / 'conf/settings.yml')!r})); "
             f"policy = load_policy(Path({str(root / 'conf/matching.example.yml')!r})); "
             f"source = json.loads(Path({str(root / 'tests/fixtures/greenhouse/matching.json')!r})"
@@ -156,8 +156,8 @@ def main() -> None:
         sharing_guard = (
             "import asyncio; from pathlib import Path; "
             "from career_intelligence.config import load_configuration, OllamaSettings; "
-            "from career_intelligence.matching import load_policy; "
-            "from career_intelligence.matching_proposals import propose_matching_local; "
+            "from career_intelligence.analysis.matching.service import load_policy; "
+            "from career_intelligence.analysis.matching.proposals import propose_matching_local; "
             f"loaded = load_configuration(Path({str(root / 'conf/settings.yml')!r})); "
             f"policy = load_policy(Path({str(root / 'conf/matching.example.yml')!r})); "
             "revision = {'job_id': 'synthetic', 'number': 1, 'fingerprint': 'a' * 64, "
@@ -184,9 +184,9 @@ def main() -> None:
         ranking_smoke = (
             "from pathlib import Path; "
             "from career_intelligence.config import load_configuration; "
-            "from career_intelligence.matching import load_policy, "
+            "from career_intelligence.analysis.matching.service import load_policy, "
             "matching_template, MatchingReview; "
-            "from career_intelligence.ranking import rank_matching; "
+            "from career_intelligence.analysis.matching.ranking import rank_matching; "
             f"profile = load_configuration(Path({str(root / 'conf/settings.yml')!r})).profile; "
             f"policy = load_policy(Path({str(root / 'conf/matching.example.yml')!r})); "
             "revision = {'job_id': 'synthetic', 'number': 1, "
@@ -212,7 +212,7 @@ def main() -> None:
         assert "--template" in pay_help and "--review" in pay_help
         assert "--compare-policy" in pay_help
         pay_smoke = (
-            "from career_intelligence.compensation import compensation_template, "
+            "from career_intelligence.analysis.compensation.service import compensation_template, "
             "CompensationReview, assess_compensation; "
             "revision = {'job_id': 'synthetic', 'number': 1, "
             "'fingerprint': 'a' * 64, 'payload': {}}; "
@@ -225,9 +225,9 @@ def main() -> None:
         run(str(python), "-c", pay_smoke, cwd=directory, env=env)
         compare_smoke = (
             "from pathlib import Path; from career_intelligence.config import load_configuration; "
-            "from career_intelligence.compensation import "
+            "from career_intelligence.analysis.compensation.service import "
             "compensation_template, CompensationReview; "
-            "from career_intelligence.compensation_comparison import "
+            "from career_intelligence.analysis.compensation.comparison import "
             "compare_compensation, load_comparison_policy; "
             f"profile = load_configuration(Path({str(root / 'conf/settings.yml')!r})).profile; "
             "revision = {'job_id': 'synthetic', 'number': 1, "

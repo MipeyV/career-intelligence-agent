@@ -4,7 +4,7 @@ import pytest
 
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
-from career_intelligence.storage import list_jobs
+from career_intelligence.persistence.sqlite import list_jobs
 
 
 def prepare(config_files, repository_root, capsys, tmp_path):
@@ -69,7 +69,7 @@ def test_cli_comparison_preserves_base_report_and_all_files_without_calling_a_mo
     def forbidden(*args, **kwargs):
         raise AssertionError("Comparison must never call a model")
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", forbidden)
     before = [path.read_bytes() for path in (database, profile, review, policy)]
     assert main([*args, "--review", str(review)]) == 0
     original = json.loads(capsys.readouterr().out)

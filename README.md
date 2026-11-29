@@ -4,9 +4,13 @@ A personal job monitoring and career recommendation system, designed to grow int
 
 ## Current status
 
-**Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a merged; compensation-goal comparison (2.4b) implemented.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected opportunities on comparable dimensions. Compensation keeps employer disclosures, benchmarks and estimates separate, with exact amounts/source-backed annualization; explicit compatible employer totals can now be compared with configured target/fallback goals. Unknowns stay visible and comparisons do not exclude jobs or change matching. Proposals support offline replay and opt-in local Ollama with sharing disabled by default. Live matching quality remains unmeasured. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
+**Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–b merged.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected opportunities on comparable dimensions. Compensation keeps employer disclosures, benchmarks and estimates separate, with exact amounts/source-backed annualization; explicit compatible employer totals can now be compared with configured target/fallback goals. Unknowns stay visible and comparisons do not exclude jobs or change matching. Proposals support offline replay and opt-in local Ollama with sharing disabled by default. Live matching quality remains unmeasured. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions and [ROADMAP.md](ROADMAP.md) for independently testable milestones and MVP acceptance criteria. [AGENTS.md](AGENTS.md) defines implementation rules for future contributors.
+
+## Source organization
+
+`src/career_intelligence/` groups code into `collection`, `persistence`, `analysis` (including matching and compensation), `providers`, `cli`, `shared` and `evaluation`. Configuration models remain in `config.py`. See the [implemented layout and import boundaries](ARCHITECTURE.md#2-package-layout) before adding a module. The CLI entry point stays `career_intelligence.cli:main`; internal Python imports use the new package paths.
 
 ## Proposed first release
 

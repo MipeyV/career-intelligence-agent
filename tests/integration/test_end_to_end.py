@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from career_intelligence import cli
-from career_intelligence.greenhouse import GreenhouseConnector
+from career_intelligence.cli import app as cli
+from career_intelligence.collection.greenhouse import GreenhouseConnector
 
 
 def test_config_http_normalization_lifecycle_filters_cli_and_restore(
@@ -54,7 +54,7 @@ def test_config_http_normalization_lifecycle_filters_cli_and_restore(
             },
         )
 
-    module = importlib.import_module("career_intelligence.preview")
+    module = importlib.import_module("career_intelligence.collection.service")
     real_preview = module.preview
 
     def adapter(limits, **kwargs):

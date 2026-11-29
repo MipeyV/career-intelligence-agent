@@ -7,7 +7,7 @@ from sqlalchemy.engine import Engine
 
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
-from career_intelligence.storage import StorageError, get_latest_revisions, list_jobs
+from career_intelligence.persistence.sqlite import StorageError, get_latest_revisions, list_jobs
 
 
 def prepare(config_files, repository_root, capsys, tmp_path):
@@ -89,7 +89,7 @@ def test_cli_recomputes_comparable_ranks_without_network_or_mutating_any_local_s
     def forbidden(*args, **kwargs):
         raise AssertionError("Ranking must not instantiate a model")
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", forbidden)
     before = [path.read_bytes() for path in (database, profile_path, policy_path, *paths)]
     reports = []
     for _ in range(2):

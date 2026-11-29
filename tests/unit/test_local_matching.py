@@ -5,16 +5,16 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
+from career_intelligence.analysis.matching.proposals import propose_matching_local
+from career_intelligence.analysis.matching.service import load_policy, policy_hash
 from career_intelligence.config import (
-    ConfigurationError,
     MatchingLocalSettings,
     MatchingProposalLimits,
     OllamaSettings,
     load_configuration,
 )
-from career_intelligence.extraction import ProviderNotInstalledError
-from career_intelligence.matching import load_policy, policy_hash
-from career_intelligence.matching_proposals import propose_matching_local
+from career_intelligence.providers.contracts import ProviderNotInstalledError
+from career_intelligence.shared.validation import ConfigurationError
 
 
 @pytest.fixture
@@ -60,7 +60,7 @@ def test_default_settings_never_construct_or_call_a_model_and_disclose_no_input(
     def forbidden(*args, **kwargs):
         raise AssertionError("Model must not be constructed without consent")
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", forbidden)
     result = run(context, permission=MatchingLocalSettings())
     assert result.status == "profile_sharing_disabled"
     assert result.provider_attempts == result.fixture_reads == 0
@@ -94,7 +94,7 @@ def test_unavailable_or_container_allowlists_fail_before_any_provider_request(
     def forbidden(*args, **kwargs):
         raise AssertionError("Field validation must precede model construction")
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", forbidden)
     with pytest.raises(ConfigurationError):
         run(context, permission=MatchingLocalSettings(share_profile=True, profile_fields=refs))
 
@@ -118,7 +118,7 @@ def test_selected_scalar_values_only_are_visible_to_the_provider_and_snapshot_is
             context[0]["payload"]["description"] = "PRIVATE_MUTATION"
             return context[3]
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", Provider)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", Provider)
     result = run(context)
     assert result.status == "complete" and result.policy_hash == original_policy_hash
     content = json.loads(captured[0].content)
@@ -147,7 +147,7 @@ def test_even_known_but_unshared_profile_paths_cannot_support_a_proposal(
         async def generate(self, request):
             return json.dumps(response)
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", Provider)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", Provider)
     result = run(context)
     assert result.status == ("ungrounded_evidence" if use_unshared else "complete")
     if use_unshared:
@@ -172,7 +172,7 @@ def test_selected_nulls_and_empty_lists_preserve_unknowns_but_null_cannot_suppor
             captured.append(json.loads(request.content))
             return json.dumps(response)
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", Provider)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", Provider)
     permission = MatchingLocalSettings(share_profile=True, profile_fields=["languages", "projects"])
     assert run(context, permission=permission).status == "complete"
     assert captured[0]["profile_facts"] == {"languages": None, "projects": []}
@@ -203,7 +203,7 @@ def test_missing_optional_extra_is_safe_and_preserves_ordinary_services(context,
         async def generate(self, request):
             raise ProviderNotInstalledError
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", Missing)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", Missing)
     result = run(context)
     assert result.status == "provider_not_installed" and result.draft_review is None
 
@@ -231,7 +231,7 @@ def test_unshared_facts_do_not_enter_request_hash_but_keep_profile_binding_stale
         async def generate(self, request):
             return context[3]
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", Provider)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", Provider)
     original = run(context)
     context[1].preferences.objectives.append("PRIVATE_UNSHARED_OBJECTIVE")
     changed = run(context)

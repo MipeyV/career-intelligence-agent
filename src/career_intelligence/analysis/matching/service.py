@@ -1,23 +1,18 @@
 """Offline matching contract and deterministic aggregation of locally reviewed ratings."""
 
-import hashlib
-import json
 from fractions import Fraction
 from pathlib import Path
 from typing import Annotated, Literal, Self, get_args
 
 from pydantic import Field, field_validator, model_validator
 
-from career_intelligence.config import (
-    CandidateProfile,
-    ConfigurationError,
-    _ConfigModel,
-    _load_model,
-)
-from career_intelligence.config import (
-    ProfileFieldReference as ProfileRef,
-)
-from career_intelligence.eligibility import SourceQuote, _exact_date, profile_hash
+from career_intelligence.config import CandidateProfile, profile_hash
+from career_intelligence.config import ProfileFieldReference as ProfileRef
+from career_intelligence.shared.dates import exact_date
+from career_intelligence.shared.evidence import SourceQuote
+from career_intelligence.shared.hashing import canonical_hash
+from career_intelligence.shared.validation import ConfigModel, ConfigurationError
+from career_intelligence.shared.yaml import load_model
 
 MATCHING_VERSION = 1
 Dimension = Literal[
@@ -38,7 +33,7 @@ Weight = Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)]
 Notes = Annotated[list[Text], Field(max_length=16)]
 
 
-class Rubric(_ConfigModel):
+class Rubric(ConfigModel):
     # Index is the reviewed level, 0 through 4. Meanings live in versioned policy.
     anchors: Annotated[list[Text], Field(min_length=5, max_length=5)]
 
@@ -50,7 +45,7 @@ class Rubric(_ConfigModel):
         return values
 
 
-class MatchingPolicy(_ConfigModel):
+class MatchingPolicy(ConfigModel):
     schema_version: Literal[1]
     policy_version: Text
     rubric_version: Text
@@ -68,7 +63,7 @@ class MatchingPolicy(_ConfigModel):
         return self
 
 
-class DimensionAssessment(_ConfigModel):
+class DimensionAssessment(ConfigModel):
     level: Literal[0, 1, 2, 3, 4]
     confidence: UnitNumber
     rationale: Text
@@ -88,7 +83,7 @@ class DimensionAssessment(_ConfigModel):
         return value
 
 
-class MatchingReview(_ConfigModel):
+class MatchingReview(ConfigModel):
     schema_version: Literal[1]
     job_id: Text
     revision: Annotated[int, Field(ge=1)]
@@ -101,19 +96,14 @@ class MatchingReview(_ConfigModel):
 
     @model_validator(mode="after")
     def reviewed_snapshot(self) -> Self:
-        _exact_date(self.reviewed_on)
+        exact_date(self.reviewed_on)
         if set(self.assessments) != set(DIMENSIONS):
             raise ValueError("all nine dimensions must be explicit, using null for unknown")
         return self
 
 
-def _hash(value) -> str:
-    data = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(data.encode()).hexdigest()
-
-
 def policy_hash(policy: MatchingPolicy) -> str:
-    return _hash(policy.model_dump(mode="json"))
+    return canonical_hash(policy.model_dump(mode="json"))
 
 
 def matching_template(revision: dict, profile: CandidateProfile, policy: MatchingPolicy) -> dict:
@@ -132,7 +122,7 @@ def matching_template(revision: dict, profile: CandidateProfile, policy: Matchin
 
 def _load(path, model, label):
     try:
-        return _load_model(path, model)
+        return load_model(path, model)
     except ConfigurationError:
         # Validation locations can contain arbitrary untrusted dimension/path keys.
         raise ConfigurationError(
@@ -202,9 +192,9 @@ def assess_matching(
         )
     if review.policy_hash != policy_hash(policy):
         raise ConfigurationError("Matching review policy hash is stale; review the current policy")
-    reviewed_on = _exact_date(review.reviewed_on)
+    reviewed_on = exact_date(review.reviewed_on)
     for item in [*(profile.education or []), *(profile.experience or [])]:
-        if item.status_as_of is not None and _exact_date(item.status_as_of) > reviewed_on:
+        if item.status_as_of is not None and exact_date(item.status_as_of) > reviewed_on:
             raise ConfigurationError(
                 "A profile status cannot be attested after the matching review date"
             )
@@ -266,8 +256,8 @@ def assess_matching(
         "rubric_version": policy.rubric_version,
         "reviewed_by": review.reviewed_by,
         "reviewed_on": review.reviewed_on,
-        "review_hash": _hash(review.model_dump(mode="json")),
-        "assessment_hash": _hash(
+        "review_hash": canonical_hash(review.model_dump(mode="json")),
+        "assessment_hash": canonical_hash(
             {"version": MATCHING_VERSION, "review": review.model_dump(mode="json")}
         ),
         "dimensions": results,

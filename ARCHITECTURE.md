@@ -1,6 +1,6 @@
 # Architecture proposal
 
-Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a are merged; 2.4b adds explicit compensation-goal comparison. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
+Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–b are merged, including explicit compensation-goal comparison. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
 
 ## 1. Design and scope
 
@@ -24,34 +24,56 @@ flowchart TD
 
 All collection is independent of candidate preferences. Store postings before filtering, so revised preferences can re-evaluate existing data without refetching or losing previously rejected roles. Job lifecycle status, filter decision, reviewed eligibility/matching, and future application status are separate concepts.
 
-## 2. Minimal package layout
+## 2. Package layout
 
-Create directories only when their milestone needs them:
+Implemented packages group existing responsibilities; no additional service or framework is introduced:
 
 ```text
-conf/                         # example profile, sources, settings
 src/career_intelligence/
-    cli.py                    # argparse entry point
-    config.py                 # safe YAML loading and validation
-    eligibility.py            # implemented reviewed eligibility service
-    matching.py               # implemented reviewed dimension contract and aggregation
-    matching_proposals.py     # unreviewed proposals; replay or explicitly enabled local Ollama
-    ranking.py                # current reviewed assessments grouped on comparable dimensions
-    compensation.py           # reviewed pay origins and source-backed decimal normalization
-    compensation_comparison.py # explicit employer totals aligned with current configured goals
-    schemas/                  # posting, snapshot, event, profile contracts
-    connectors/               # protocol, HTTP policy, Greenhouse adapter
-    processing/               # normalization, identity, changes, filters
-    storage/                  # SQLAlchemy models and repositories
-    workflows/collect.py      # deterministic application service
-tests/
-    unit/
-    integration/
-    fixtures/
-docs/                         # operational notes when implementation begins
+    __init__.py               # package version; no runtime I/O
+    __main__.py               # python -m entry point
+    config.py                 # settings, profile/watchlist models and configuration loading
+    cli/
+        __init__.py           # stable career_intelligence.cli:main entry point
+        app.py                # argparse commands and orchestration
+        presentation.py       # terminal tables
+    collection/
+        models.py             # posting/snapshot contracts and connector protocol
+        http.py               # bounded transport, pacing and retries
+        greenhouse.py         # official board adapter and fixture replay
+        service.py            # sequential collection preview
+    persistence/
+        sqlite.py             # identity, revisions, lifecycle, queries and filter persistence
+        backup.py             # verified SQLite backup/restore
+    analysis/
+        filtering.py          # conservative deterministic discovery filters
+        extraction.py         # quoted extraction validation and provider-neutral orchestration
+        eligibility.py        # locally reviewed requirements and scoped assessment
+        matching/
+            service.py        # reviewed dimensions, evidence and deterministic aggregation
+            proposals.py      # unreviewed proposals and explicit fixture/local provider selection
+            ranking.py        # comparable current reviewed assessments
+        compensation/
+            service.py        # separate pay origins and exact decimal normalization
+            comparison.py     # explicit employer totals against configured goals
+    providers/
+        contracts.py          # structured request/protocol and safe provider errors
+        fixture.py            # bounded local response replay
+        ollama.py             # optional local adapter; lazy SDK imports
+    shared/
+        validation.py         # strict Pydantic bases and safe configuration errors
+        yaml.py               # bounded safe loading, redacted diagnostics
+        dates.py              # precision-preserving calendar helpers
+        evidence.py           # exact source quotes, spans and derived span hints
+        hashing.py            # canonical JSON hashing
+        json.py               # strict untrusted JSON decoding callbacks
+    evaluation/
+        service.py            # offline synthetic benchmark and recovery evaluation
 ```
 
-The layout above is a boundary proposal; implemented domain services use flat modules, including `extraction.py`, `ollama_provider.py`, `eligibility.py`, `matching.py`, `matching_proposals.py` and `evaluation.py`. Future packages such as `workflows/` and `notifications/` are added when used. Avoid empty abstractions for every possible SaaS feature.
+`shared` imports no domain or infrastructure packages. Configuration depends on shared helpers. Collection depends on configuration and its own contracts; it cannot invoke analysis, storage or inference. Deterministic analysis uses configuration, shared types and posting contracts, without importing CLI, persistence or provider adapters. Extraction depends only on the provider protocol. Matching proposals explicitly orchestrate fixture/Ollama adapters; they remain separate from reviewed scoring. Persistence uses posting contracts and deterministic filtering. Providers do not import analyses; only the Ollama adapter imports the optional SDK. CLI and evaluation compose these services. Offline architecture tests enforce these internal import boundaries and SDK isolation.
+
+The console entry point, `python -m career_intelligence`, arguments, serialized schemas and hash contracts remain stable. Internal Python modules have moved: contributors must use the paths above (for example `career_intelligence.persistence.sqlite` and `career_intelligence.analysis.matching.service`). Old flat imports are not compatibility aliases. Package initializers are passive apart from the small CLI entry-point export. Add packages when used; do not create directories for planned phases.
 
 ## 3. Boundary contracts
 
@@ -109,7 +131,7 @@ Every interpreted fact later adds evidence: revision ID, source field or exact d
 
 ## 4. Persistence, identity, and changes
 
-Milestone 1.3 uses SQLAlchemy Core tables in `storage.py`. Initial schema version 1 is created transactionally on an empty database. Source snapshots and raw evidence are retained with a content key for replay detection. A cross-platform OS file lock spans the persistent collection operation. Reads use SQLite's read-only mode. Unexpectedly interrupted collection runs are marked on the next writer startup.
+Milestone 1.3 uses SQLAlchemy Core tables in `persistence/sqlite.py`. Initial schema version 1 is created transactionally on an empty database. Source snapshots and raw evidence are retained with a content key for replay detection. A cross-platform OS file lock spans the persistent collection operation. Reads use SQLite's read-only mode. Unexpectedly interrupted collection runs are marked on the next writer startup.
 
 Implemented tables cover collection runs, source outcomes, jobs, source aliases, immutable revisions and reviewable identity collisions. Migration 2 adds change events, source presence and reconciliation scope state. Filter decisions follow in milestone 1.5. Stored timestamps use UTC ISO text. A deterministic versioned SHA-256 fingerprint excludes observation metadata and source identity, preserves meaningful content, and sorts explicitly unordered requirement lists.
 
@@ -169,7 +191,7 @@ Phase 1 does not parse every eligibility requirement from prose. It will expose 
 
 ## 6. Later intelligent workflow
 
-Implemented in 2.1a: `extraction.py` defines a strict quoted-fact schema, a small async provider protocol, bounded local response replay and a validation service. `jobs extract` selects an immutable revision read-only and returns a separate versioned result; it does not mutate or persist source facts. Only title, location and description enter the provider request. Exact Unicode spans, finite confidence values, collection bounds and explicit-empty evidence are validated. Oversized, malformed, timed-out or unsupported responses produce safe failure statuses, with no retries. This validates textual presence, not semantic entailment. See [the extraction contract](docs/EXTRACTION.md). No database migration or dependency addition is needed for this increment.
+Implemented in 2.1a: `analysis/extraction.py` defines the quoted-fact schema and validation service, using the protocol in `providers/contracts.py` and bounded replay in `providers/fixture.py`. `jobs extract` selects an immutable revision read-only and returns a separate versioned result; it does not mutate or persist source facts. Only title, location and description enter the provider request. Exact Unicode spans, finite confidence values, collection bounds and explicit-empty evidence are validated. Oversized, malformed, timed-out or unsupported responses produce safe failure statuses, with no retries. This validates textual presence, not semantic entailment. See [the extraction contract](docs/EXTRACTION.md). No database migration or dependency addition is needed for this increment.
 
 The local smoke-validation increment adds prompt v2 with bounded, deterministic span hints derived from those same source fields. This helps a model select exact positions while preserving the original evidence validator: no approximate matches or offset repairs are accepted. Hints and original fields share the configured input-byte budget. The explicit `scripts/smoke_ollama.py --live` path uses a fixed synthetic fixture, disposable SQLite and one bounded provider attempt; its summary contains only checks and safe HTTP timing diagnostics. It never loads a private settings/profile file or existing database. Default tests use mock providers for that script and CI does not invoke inference.
 
@@ -177,7 +199,7 @@ Implemented in 2.1b: a lazily imported LangChain/Ollama adapter, explicitly sele
 
 Optional OpenAI remains planned. Local inference needs no OpenAI key. No tools are exposed to a model processing job descriptions. Output can only contribute validated quoted interpretations; it cannot access secrets, execute code, or modify candidate facts. A source quote proves textual presence, not semantic correctness or prompt-injection resistance.
 
-Implemented in 2.2a: `eligibility.py` evaluates bounded, typed requirements supplied through a local review document. Review provenance, job ID/revision/fingerprint, profile hash and exact source evidence are required; model extraction output cannot be used directly as a review. `jobs eligibility --template` emits an unreviewed skeleton and evaluation requires an explicit as-of date. Calendar bounds, merged experience intervals, explicit apprenticeship policy, literal degrees/proficiency scales, declared authorization and separately attested feasible locations produce rule-level outcomes. Missing or unmapped facts remain unknown. Confirmed mandatory contradictions can produce scoped `not_eligible`; preferred gaps remain potential. Eligibility never mutates source/filter/application state. Output includes review/assessment hashes and unassessed rule families. See [the eligibility guide](docs/ELIGIBILITY.md).
+Implemented in 2.2a: `analysis/eligibility.py` evaluates bounded, typed requirements supplied through a local review document. Review provenance, job ID/revision/fingerprint, profile hash and exact source evidence are required; model extraction output cannot be used directly as a review. `jobs eligibility --template` emits an unreviewed skeleton and evaluation requires an explicit as-of date. Calendar bounds, merged experience intervals, explicit apprenticeship policy, literal degrees/proficiency scales, declared authorization and separately attested feasible locations produce rule-level outcomes. Missing or unmapped facts remain unknown. Confirmed mandatory contradictions can produce scoped `not_eligible`; preferred gaps remain potential. Eligibility never mutates source/filter/application state. Output includes review/assessment hashes and unassessed rule families. See [the eligibility guide](docs/ELIGIBILITY.md).
 
 Implemented in 2.2b: review schema 2 supports `all_of` and `any_of` trees, limited to four levels, 32 children per group and 128 total nodes. Every node has source evidence; all branches are validated even when another alternative passes. Four-valued logic propagates met/potential/unknown/contradiction before applying top-level modality and coverage. Nested preferred flags are refused. Flat v1 reviews remain accepted; output/evaluator version 2 exposes nested branch results and leaf coverage.
 
@@ -187,7 +209,7 @@ These are user-attested facts, not independent software verification. Completene
 
 Implemented in 2.2c: review schema 3 adds at most 64 explicit education-index/accepted-label equivalence decisions per degree rule, with rationale and bounded evidence references. Mappings are bound to the existing job/revision/profile review; they do not transfer between rules or imply completion, dates, hierarchy or authority recognition. Any literal or positively reviewed alternative can match; a nonmatching qualification contradicts only after every accepted label has an explicit negative decision. Other paths remain unknown, and hard rejection still needs complete education coverage. All mapping references are validated even in unused branches. Profile reordering invalidates the review hash binding. Output/evaluator version 3 exposes per-qualification match provenance; schema-1/2 reviews remain accepted without mappings. No dependency, database migration, model call or file/URL lookup is introduced. See [the degree-equivalence contract](docs/DEGREE-EQUIVALENCES.md).
 
-Implemented in 2.3a: `matching.py` defines nine explicit dimensions (technical skills, professional experience, academics, seniority, domain, location, compensation, career objectives and entrepreneurial learning). `jobs match` reads a locally reviewed assessment bound to an immutable job revision, profile and full policy hash. Policy files define all weights, five anchors per dimension and confidence/coverage thresholds. Source quotes and known scalar/explicit-empty profile references are validated in every assessment, including excluded dimensions. Notes preserve null versus empty collections. No LLM rating, persistence or state mutation is introduced; exact quotations/references establish presence rather than semantic correctness or reviewer authenticity.
+Implemented in 2.3a: `analysis/matching/service.py` defines nine explicit dimensions (technical skills, professional experience, academics, seniority, domain, location, compensation, career objectives and entrepreneurial learning). `jobs match` reads a locally reviewed assessment bound to an immutable job revision, profile and full policy hash. Policy files define all weights, five anchors per dimension and confidence/coverage thresholds. Source quotes and known scalar/explicit-empty profile references are validated in every assessment, including excluded dimensions. Notes preserve null versus empty collections. No LLM rating, persistence or state mutation is introduced; exact quotations/references establish presence rather than semantic correctness or reviewer authenticity.
 
 The reviewed levels 0–4 map to 0–100 and ordinary deterministic code computes `sum(weight * dimension_score) / sum(weight)` over dimensions with positive weight and sufficient declared confidence. Coverage is their weight divided by all configured weight. Missing dimensions stay null; an overall score is withheld below minimum coverage or with no included weight. Standard-library rational arithmetic avoids rounding-dependent gates; output rounding occurs afterward. Weighted confidence remains an uncalibrated reviewer declaration. The linear rubric scale and synthetic example weights are conventions, not measured quality. Separate versioned contracts/hashes permit later provider or cache integration without treating model output as a trusted review. See [the matching contract](docs/MATCHING.md).
 
@@ -197,17 +219,17 @@ Implemented in 2.3c: `jobs match --ollama` requires an explicitly configured loc
 
 Proposal envelope version 2 records the configured model tag, selected paths, provider attempts and a hash of model/sharing/budget settings. Prompt v2 describes the projected fields; response schema and reviewed scoring stay at version 1. Input hashing covers the request contract; provider options are bound separately. No score or approved review is generated automatically. Base wheel checks verify the disabled-sharing gate without importing the optional SDK, while extra tests use the real pinned implementation with synthetic profiles and mock HTTP. No live matching call or private-profile transmission was performed for this increment. See [the local matching guide](docs/LOCAL-MATCHING.md).
 
-Implemented in 2.3d: `ranking.py` is a deterministic service over selected typed reviews and current source revisions. `jobs rank` loads at most 64 bounded review files, and storage selects the latest revisions together in one read-only query (unknown jobs are omitted). Each valid review is reassessed through the existing matching service, with the same profile/policy/revision binding and evidence validation. All documents for duplicated job IDs are rejected; stale, malformed or unsupported inputs produce safe indexed issues while valid inputs remain usable. No state, dependency or schema migration changes.
+Implemented in 2.3d: `analysis/matching/ranking.py` is a deterministic service over selected typed reviews and current source revisions. `jobs rank` loads at most 64 bounded review files, and storage selects the latest revisions together in one read-only query (unknown jobs are omitted). Each valid review is reassessed through the existing matching service, with the same profile/policy/revision binding and evidence validation. All documents for duplicated job IDs are rejected; stale, malformed or unsupported inputs produce safe indexed issues while valid inputs remain usable. No state, dependency or schema migration changes.
 
 Scored assessments are compared only when their positive-weight/sufficient-confidence included dimension sets match exactly. There is no global rank across groups. Valid insufficient-coverage assessments stay visible without a rank. Published six-decimal scores sort descending, with competition ties and job-ID display order; hidden precision or reviewer confidence does not break ties. Coverage gating still occurs before rounding in matching. A versioned ranking hash covers reports, indices and provenance. Source availability, eligibility and application state remain separate. See [the ranking contract](docs/RANKING.md).
 
 Independently validated automatic semantic assessment and measured matching quality remain planned. Fixture/mock transport success establishes structural/textual compatibility only. Scores measure configured fit, not hiring probability. Eligibility and deadlines may later change recommendation priority independently of fit.
 
-Implemented in 2.4a: `compensation.py` and read-only `jobs compensation` keep employer-disclosed base, bonus, equity, signing bonus, total compensation and other amounts separate from external benchmarks and estimates. Source-bound local reviews need exact posting evidence for every employer component and payment-count parameter. External records require publisher/reference/evidence or method/assumptions/evidence; no reference is fetched or independently verified. All records retain optional currency/unit/period/tax/guarantee/date/confidence metadata, with decimal strings and null/empty distinctions.
+Implemented in 2.4a: `analysis/compensation/service.py` and read-only `jobs compensation` keep employer-disclosed base, bonus, equity, signing bonus, total compensation and other amounts separate from external benchmarks and estimates. Source-bound local reviews need exact posting evidence for every employer component and payment-count parameter. External records require publisher/reference/evidence or method/assumptions/evidence; no reference is fetched or independently verified. All records retain optional currency/unit/period/tax/guarantee/date/confidence metadata, with decimal strings and null/empty distinctions.
 
 Annual normalization uses isolated exact Decimal arithmetic, only for known monetary employer amounts/currency and an annual period or explicit source-backed annual payment count. One-time/signing amounts, percentages, share counts and unresolved equity valuation/vesting do not become annual cash. No 12/13 months, hours, weeks, FX, tax, price or guaranteed payout is assumed. Original values and normalization basis remain distinct. Components and stated totals are never summed; external context cannot replace employer disclosure. Profiles, filtering, matching and rankings are unchanged. This adds no dependency, migration, model or external service. Automatic interpretation, package reconciliation and authorized market/FX integrations remain planned. See [the compensation contract](docs/COMPENSATION.md).
 
-Implemented in 2.4b: `compensation_comparison.py` recalculates the source-only assessment, then aligns each explicit employer total separately with the current profile's target and fallback. An explicitly selected versioned policy defines tax basis and total certainty; null/unknown or mismatched basis/currency/annualization prevents comparison. Known interval bounds produce meets/below/overlaps, open bounds can remain uncertain, and missing goals stay unknown. No fallback silently substitutes for a target, no base/context replaces total pay, and multiple totals require review instead of favorable selection. Results bind full profile/policy hashes while the underlying source-pay assessment remains unchanged. Existing profile/config hash contracts and source/filter/matching/ranking state are untouched. This is conditional alignment of reviewed disclosures, not a guaranteed payout or eligibility/filter decision. See [the comparison contract](docs/COMPENSATION-COMPARISON.md).
+Implemented in 2.4b: `analysis/compensation/comparison.py` recalculates the source-only assessment, then aligns each explicit employer total separately with the current profile's target and fallback. An explicitly selected versioned policy defines tax basis and total certainty; null/unknown or mismatched basis/currency/annualization prevents comparison. Known interval bounds produce meets/below/overlaps, open bounds can remain uncertain, and missing goals stay unknown. No fallback silently substitutes for a target, no base/context replaces total pay, and multiple totals require review instead of favorable selection. Results bind full profile/policy hashes while the underlying source-pay assessment remains unchanged. Existing profile/config hash contracts and source/filter/matching/ranking state are untouched. This is conditional alignment of reviewed disclosures, not a guaranteed payout or eligibility/filter decision. See [the comparison contract](docs/COMPENSATION-COMPARISON.md).
 
 Phase 3 wraps application services in LangGraph with branches for unchanged revisions, excluded postings, explicit ineligibility, unavailable models, exhausted budgets, and relevant preparation candidates. LangGraph supplies explicit state/control flow; it is intentionally deferred until these branches exist. [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview).
 

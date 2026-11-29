@@ -4,7 +4,7 @@ import pytest
 
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
-from career_intelligence.storage import list_jobs
+from career_intelligence.persistence.sqlite import list_jobs
 
 
 def prepare(config_files, repository_root, capsys, tmp_path):
@@ -89,7 +89,7 @@ def test_compensation_cli_is_exact_read_only_and_keeps_one_time_equity_and_unkno
     def forbidden(*args, **kwargs):
         raise AssertionError("Compensation review must not call a model")
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", forbidden)
     before = [item.read_bytes() for item in (database, profile, path)]
     reports = []
     for _ in range(2):

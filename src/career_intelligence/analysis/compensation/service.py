@@ -6,8 +6,11 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, field_validator, model_validator
 
-from career_intelligence.config import ConfigurationError, _ConfigModel, _date_bounds, _load_model
-from career_intelligence.eligibility import SourceQuote, _exact_date, _hash
+from career_intelligence.shared.dates import date_bounds, exact_date
+from career_intelligence.shared.evidence import SourceQuote
+from career_intelligence.shared.hashing import canonical_hash
+from career_intelligence.shared.validation import ConfigModel, ConfigurationError
+from career_intelligence.shared.yaml import load_model
 
 COMPENSATION_VERSION = 1
 Text = Annotated[str, Field(min_length=1, max_length=4096)]
@@ -15,7 +18,7 @@ Amount = Annotated[str, Field(pattern=r"^(?:0|[1-9][0-9]{0,14})(?:\.[0-9]{1,6})?
 Refs = Annotated[list[Text], Field(min_length=1, max_length=16)]
 
 
-class _PayComponent(_ConfigModel):
+class _PayComponent(ConfigModel):
     id: Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=64)]
     kind: Literal["base_salary", "bonus", "equity", "signing_bonus", "total_compensation", "other"]
     minimum: Amount | None = None
@@ -32,7 +35,7 @@ class _PayComponent(_ConfigModel):
     @classmethod
     def valid_date(cls, value):
         if value is not None:
-            _date_bounds(value)
+            date_bounds(value)
         return value
 
     @model_validator(mode="after")
@@ -45,7 +48,7 @@ class _PayComponent(_ConfigModel):
         return self
 
 
-class PaymentsPerYear(_ConfigModel):
+class PaymentsPerYear(ConfigModel):
     count: Annotated[int, Field(ge=1, le=10000)]
     source: SourceQuote
 
@@ -76,7 +79,7 @@ class PayEstimate(_PayComponent):
     evidence_refs: Refs
 
 
-class CompensationReview(_ConfigModel):
+class CompensationReview(ConfigModel):
     schema_version: Literal[1]
     job_id: Text
     revision: Annotated[int, Field(ge=1)]
@@ -90,7 +93,7 @@ class CompensationReview(_ConfigModel):
 
     @model_validator(mode="after")
     def explicit_review(self) -> Self:
-        _exact_date(self.reviewed_on)
+        exact_date(self.reviewed_on)
         if (self.employer_components == []) != (self.empty_employer_evidence is not None):
             raise ValueError("only explicit empty employer compensation needs absence evidence")
         components = [
@@ -120,7 +123,7 @@ def compensation_template(revision: dict) -> dict:
 
 def load_compensation_review(path: Path) -> CompensationReview:
     try:
-        return _load_model(path, CompensationReview)
+        return load_model(path, CompensationReview)
     except ConfigurationError:
         raise ConfigurationError(
             "Cannot load compensation review; check readability, safe YAML, "
@@ -209,7 +212,7 @@ def assess_compensation(revision: dict, review: CompensationReview) -> dict:
         "revision_fingerprint": review.revision_fingerprint,
         "reviewed_by": review.reviewed_by,
         "reviewed_on": review.reviewed_on,
-        "review_hash": _hash(review.model_dump(mode="json")),
+        "review_hash": canonical_hash(review.model_dump(mode="json")),
         "employer_components": normalized,
         "empty_employer_evidence": review.empty_employer_evidence.model_dump()
         if review.empty_employer_evidence
@@ -232,4 +235,7 @@ def assess_compensation(revision: dict, review: CompensationReview) -> dict:
             if item.kind == "total_compensation"
         ],
     }
-    return {**result, "assessment_hash": _hash({"version": COMPENSATION_VERSION, "result": result})}
+    return {
+        **result,
+        "assessment_hash": canonical_hash({"version": COMPENSATION_VERSION, "result": result}),
+    }

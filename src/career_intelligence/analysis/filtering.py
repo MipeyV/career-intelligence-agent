@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field
 
-from career_intelligence.collection import Posting
+from career_intelligence.collection.models import Posting
 from career_intelligence.config import CandidateProfile, FilterPolicy, profile_hash_payload
 
 FILTER_VERSION = 1

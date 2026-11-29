@@ -13,8 +13,8 @@ from urllib.parse import urlsplit
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from career_intelligence.collection import CollectionIssue, CollectionSnapshot, Posting
-from career_intelligence.collection_http import FetchError, HttpPolicy, utc_now
+from career_intelligence.collection.http import FetchError, HttpPolicy, utc_now
+from career_intelligence.collection.models import CollectionIssue, CollectionSnapshot, Posting
 from career_intelligence.config import CollectionLimits, Company, Source
 
 API_ROOT = "https://boards-api.greenhouse.io/v1/boards"

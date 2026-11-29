@@ -2,10 +2,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from career_intelligence.collection import Posting
+from career_intelligence.analysis.filtering import evaluate
+from career_intelligence.cli.presentation import job_table, table
+from career_intelligence.collection.models import Posting
 from career_intelligence.config import CandidateProfile, FilterPolicy
-from career_intelligence.filtering import evaluate
-from career_intelligence.presentation import job_table, table
 
 
 @pytest.fixture

@@ -3,7 +3,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from career_intelligence.evaluation import Dataset, _metrics, evaluate_dataset
+from career_intelligence.evaluation.service import Dataset, _metrics, evaluate_dataset
 
 
 def test_benchmark_metrics_and_replay_invariants(repository_root):

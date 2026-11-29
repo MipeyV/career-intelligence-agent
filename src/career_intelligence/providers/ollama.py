@@ -8,14 +8,13 @@ from dataclasses import dataclass
 import httpx
 
 from career_intelligence.config import ExtractionLimits, OllamaSettings
-from career_intelligence.extraction import (
+from career_intelligence.providers.contracts import (
     InvalidProviderOutputError,
     OutputLimitError,
     ProviderNotInstalledError,
     ProviderRequest,
-    _reject_constant,
-    _unique_object,
 )
+from career_intelligence.shared.json import reject_constant, unique_object
 
 
 def _forbid_sync(request):
@@ -119,7 +118,7 @@ class OllamaProvider:
                     self.settings.base_url + "/api/show", json={"model": self.settings.model}
                 )
                 info = response.json(
-                    object_pairs_hook=_unique_object, parse_constant=_reject_constant
+                    object_pairs_hook=unique_object, parse_constant=reject_constant
                 )
                 if (
                     not isinstance(info, dict)

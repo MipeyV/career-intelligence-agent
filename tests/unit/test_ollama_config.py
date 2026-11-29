@@ -7,8 +7,8 @@ from pydantic import ValidationError
 
 from career_intelligence.cli import main
 from career_intelligence.config import ExtractionLimits, OllamaSettings, load_configuration
-from career_intelligence.extraction import ProviderNotInstalledError, ProviderRequest
-from career_intelligence.ollama_provider import OllamaProvider
+from career_intelligence.providers.contracts import ProviderNotInstalledError, ProviderRequest
+from career_intelligence.providers.ollama import OllamaProvider
 
 
 @pytest.mark.parametrize(

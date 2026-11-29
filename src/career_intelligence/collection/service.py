@@ -4,10 +4,11 @@ from pathlib import Path
 
 import httpx
 
-from career_intelligence.collection import CollectionPreview, CollectionSnapshot, Connector
-from career_intelligence.collection_http import HttpPolicy
-from career_intelligence.config import Company, ConfigurationError, LoadedConfiguration
-from career_intelligence.greenhouse import GreenhouseConnector
+from career_intelligence.collection.greenhouse import GreenhouseConnector
+from career_intelligence.collection.http import HttpPolicy
+from career_intelligence.collection.models import CollectionPreview, CollectionSnapshot, Connector
+from career_intelligence.config import Company, LoadedConfiguration
+from career_intelligence.shared.validation import ConfigurationError
 
 
 async def preview(

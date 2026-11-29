@@ -3,9 +3,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from career_intelligence.collection import CollectionPreview, CollectionSnapshot, Posting
+from career_intelligence.collection.models import CollectionPreview, CollectionSnapshot, Posting
 from career_intelligence.config import ReconciliationPolicy
-from career_intelligence.storage import (
+from career_intelligence.persistence.sqlite import (
     LIFECYCLE_TABLES,
     StorageError,
     Store,

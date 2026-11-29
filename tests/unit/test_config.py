@@ -6,13 +6,13 @@ import pytest
 from pydantic import ValidationError
 
 from career_intelligence.config import (
-    MAX_CONFIG_BYTES,
     CandidateProfile,
     CompanyWatchlist,
-    ConfigurationError,
     Source,
     load_configuration,
 )
+from career_intelligence.shared.validation import ConfigurationError
+from career_intelligence.shared.yaml import MAX_CONFIG_BYTES
 
 
 @pytest.mark.parametrize(

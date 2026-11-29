@@ -4,12 +4,16 @@ from decimal import localcontext
 import pytest
 from pydantic import ValidationError
 
-from career_intelligence.compensation import CompensationReview, compensation_template
-from career_intelligence.compensation_comparison import (
+from career_intelligence.analysis.compensation.comparison import (
     CompensationComparisonPolicy,
     compare_compensation,
 )
-from career_intelligence.config import CandidateProfile, ConfigurationError
+from career_intelligence.analysis.compensation.service import (
+    CompensationReview,
+    compensation_template,
+)
+from career_intelligence.config import CandidateProfile
+from career_intelligence.shared.validation import ConfigurationError
 
 SOURCE = "Synthetic reviewed total compensation statement."
 

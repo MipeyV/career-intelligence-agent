@@ -3,10 +3,10 @@ import sqlite3
 
 import pytest
 
-from career_intelligence.backup import copy_database
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
-from career_intelligence.storage import StorageError, Store, list_changes, list_jobs
+from career_intelligence.persistence.backup import copy_database
+from career_intelligence.persistence.sqlite import StorageError, Store, list_changes, list_jobs
 
 
 def test_backup_restore_preserves_jobs_events_and_decisions(config_files, repository_root, capsys):

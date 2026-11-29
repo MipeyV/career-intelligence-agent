@@ -5,7 +5,7 @@ import yaml
 
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
-from career_intelligence.storage import list_jobs
+from career_intelligence.persistence.sqlite import list_jobs
 
 
 def prepare(config_files, repository_root, capsys, tmp_path):

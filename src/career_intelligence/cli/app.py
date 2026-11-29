@@ -9,34 +9,38 @@ from pathlib import Path
 from sqlalchemy.exc import SQLAlchemyError
 
 from career_intelligence import __version__
-from career_intelligence.backup import copy_database
-from career_intelligence.compensation import (
+from career_intelligence.analysis.compensation.comparison import (
+    compare_compensation,
+    load_comparison_policy,
+)
+from career_intelligence.analysis.compensation.service import (
     assess_compensation,
     compensation_template,
     load_compensation_review,
 )
-from career_intelligence.compensation_comparison import compare_compensation, load_comparison_policy
-from career_intelligence.config import ConfigurationError, load_configuration
-from career_intelligence.eligibility import (
-    _exact_date,
+from career_intelligence.analysis.eligibility import (
     assess_eligibility,
     load_review,
     review_template,
 )
-from career_intelligence.extraction import FixtureProvider, extract_revision
-from career_intelligence.filtering import configuration_hash
-from career_intelligence.matching import (
+from career_intelligence.analysis.extraction import extract_revision
+from career_intelligence.analysis.filtering import configuration_hash
+from career_intelligence.analysis.matching.proposals import (
+    propose_matching_local,
+    replay_matching_proposal,
+)
+from career_intelligence.analysis.matching.ranking import MAX_RANKING_REVIEWS, rank_matching
+from career_intelligence.analysis.matching.service import (
     assess_matching,
     load_matching_review,
     load_policy,
     matching_template,
 )
-from career_intelligence.matching_proposals import propose_matching_local, replay_matching_proposal
-from career_intelligence.ollama_provider import OllamaProvider
-from career_intelligence.presentation import change_table, job_table
-from career_intelligence.preview import preview
-from career_intelligence.ranking import MAX_RANKING_REVIEWS, rank_matching
-from career_intelligence.storage import (
+from career_intelligence.cli.presentation import change_table, job_table
+from career_intelligence.collection.service import preview
+from career_intelligence.config import load_configuration
+from career_intelligence.persistence.backup import copy_database
+from career_intelligence.persistence.sqlite import (
     StorageError,
     Store,
     get_latest_revisions,
@@ -44,6 +48,10 @@ from career_intelligence.storage import (
     list_changes,
     list_jobs,
 )
+from career_intelligence.providers.fixture import FixtureProvider
+from career_intelligence.providers.ollama import OllamaProvider
+from career_intelligence.shared.dates import exact_date
+from career_intelligence.shared.validation import ConfigurationError
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -177,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     assessment_date = None
     if args.command == "jobs" and args.jobs_command == "eligibility" and not args.template:
         try:
-            assessment_date = _exact_date(args.as_of or "")
+            assessment_date = exact_date(args.as_of or "")
         except ValueError:
             eligibility_parser.error("--as-of requires an exact YYYY-MM-DD date")
     if args.command == "collect" and args.source is not None and not args.live:

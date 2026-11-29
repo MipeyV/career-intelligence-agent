@@ -5,9 +5,9 @@ from email.utils import format_datetime
 import httpx
 import pytest
 
-from career_intelligence.collection_http import HttpPolicy
+from career_intelligence.collection.greenhouse import GreenhouseConnector
+from career_intelligence.collection.http import HttpPolicy
 from career_intelligence.config import CollectionLimits, Company
-from career_intelligence.greenhouse import GreenhouseConnector
 
 
 @pytest.fixture

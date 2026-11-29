@@ -3,10 +3,10 @@ import json
 import pytest
 from sqlalchemy import func, select
 
+from career_intelligence.analysis.filtering import configuration_hash
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
-from career_intelligence.filtering import configuration_hash
-from career_intelligence.storage import (
+from career_intelligence.persistence.sqlite import (
     StorageError,
     Store,
     filter_decisions,

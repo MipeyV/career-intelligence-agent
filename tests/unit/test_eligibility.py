@@ -4,19 +4,19 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from career_intelligence.config import (
-    CandidateProfile,
-    ConfigurationError,
-    FilterPolicy,
-    profile_hash_payload,
-)
-from career_intelligence.eligibility import (
+from career_intelligence.analysis.eligibility import (
     ReviewedRequirements,
     assess_eligibility,
-    profile_hash,
     review_template,
 )
-from career_intelligence.filtering import configuration_hash
+from career_intelligence.analysis.filtering import configuration_hash
+from career_intelligence.config import (
+    CandidateProfile,
+    FilterPolicy,
+    profile_hash,
+    profile_hash_payload,
+)
+from career_intelligence.shared.validation import ConfigurationError
 
 SOURCE = "Synthetic source evidence for the rule-contract examples."
 AS_OF = date(2028, 6, 30)
