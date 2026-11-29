@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c and 2.3a–c were merged through PRs #1-#15, with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.3d adds read-only comparison of selected current reviewed opportunities, without dependencies, migrations or model calls.
+Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c and 2.3a–d were merged through PRs #1-#16, with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4a adds reviewed compensation origins and source-backed normalization, without dependencies, migrations or model calls.
 
 ## Branches, reviews and CI/CD
 
@@ -244,6 +244,18 @@ Local verification on 2026-11-29 passed 657 offline tests with the extra and 613
 ### Remaining 2.3 work (planned)
 
 Opt-in live matching model/hardware/context validation, independently reviewed automatic dimension analysis and held-out quality/stability measurement remain planned. Exact quotes and profile paths establish presence, not semantic correctness of proposed or manually reviewed ratings. The synthetic policy is not calibrated or personalized; fixture/mock transport success is not a live-model quality check. Compensation normalization/provenance remains 2.4, while persistent analysis caching and model budgets remain 2.5; these are not implied by a passing reviewed contract or ranking.
+
+### 2.4a: reviewed compensation provenance and annual rates
+
+Implemented on `feat/phase-2-4-compensation-provenance`: read-only `jobs compensation` evaluates source-bound local reviews with separate employer components, external benchmarks and estimates. Exact bounded decimal strings preserve ranges/zero/unknowns. Employer components, explicit empty absence and recurring payment counts require exact source quotes. External context requires attributable references or method/assumptions, without fetching or verifying those references. Dates retain supplied precision and all IDs/record counts are bounded.
+
+Isolated Decimal arithmetic normalizes known monetary employer amounts only when the annual period or annual payment count is explicitly reviewed from source. No schedule, FX, tax basis, guarantee, share value or percentage denominator is inferred. Signing/one-time payments and unresolved equity stay outside annual normalization. No components/totals are summed, and context never replaces employer pay. Original/source/normalized data and versioned review/assessment hashes remain separate. No profile binding is needed for source-pay facts, and no source/profile/filter/matching/ranking state is changed. CI adds command help and installed-wheel checks in base/extra Windows/Ubuntu variants. See [docs/COMPENSATION.md](docs/COMPENSATION.md).
+
+Local verification on 2026-11-29 passed 716 offline tests with the extra and 672 base tests (two optional provider modules intentionally skipped), Ruff lint/format, source/wheel builds and isolated base/extra wheel checks on Windows/Python 3.12.14. The 59 added cases cover source-backed payment counts, exact decimal arithmetic independent of ambient context, open/zero bounds, one-time/equity/percentage unknowns, separate provenance, bounds/IDs, unsupported and stale evidence, safe loading, historical selection and unchanged database/profile bytes. The original 16-case synthetic benchmark completed and backup/restore integration tests passed. Documentation UTF-8, links, fences and the runnable example's exact quote spans/calculation were verified. Hosted Windows/Ubuntu CI is checked on the increment PR. No model or external-source call occurred; independent annotation review and real-world compensation accuracy remain pending.
+
+### Remaining 2.4 work (planned)
+
+Automatic interpretation, employer package/alternative reconciliation, candidate-target comparison and optional authorized benchmark/dated FX integration remain planned. Numeric interpretation and external authority still need human verification; exact quotes prove textual presence rather than correctness. There is no inferred equity valuation, tax conversion, market recommendation or measured real-world compensation accuracy. No paid/external service is implicitly selected.
 
 ## Phase 3: conditional LangGraph workflow and preparation
 

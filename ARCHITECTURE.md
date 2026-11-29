@@ -1,6 +1,6 @@
 # Architecture proposal
 
-Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c and 2.3a–c are merged; 2.3d adds comparison of selected current reviewed opportunities. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
+Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c and 2.3a–d are merged; 2.4a adds reviewed compensation provenance and conservative annual normalization. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
 
 ## 1. Design and scope
 
@@ -37,6 +37,7 @@ src/career_intelligence/
     matching.py               # implemented reviewed dimension contract and aggregation
     matching_proposals.py     # unreviewed proposals; replay or explicitly enabled local Ollama
     ranking.py                # current reviewed assessments grouped on comparable dimensions
+    compensation.py           # reviewed pay origins and source-backed decimal normalization
     schemas/                  # posting, snapshot, event, profile contracts
     connectors/               # protocol, HTTP policy, Greenhouse adapter
     processing/               # normalization, identity, changes, filters
@@ -201,7 +202,9 @@ Scored assessments are compared only when their positive-weight/sufficient-confi
 
 Independently validated automatic semantic assessment and measured matching quality remain planned. Fixture/mock transport success establishes structural/textual compatibility only. Scores measure configured fit, not hiring probability. Eligibility and deadlines may later change recommendation priority independently of fit.
 
-Separate employer-disclosed base, bonus, equity, signing bonus, and total compensation; external benchmarks and estimates carry their own provenance, date, currency, confidence, and annualization assumptions. No invented salary or silent substitution of a benchmark for employer pay.
+Implemented in 2.4a: `compensation.py` and read-only `jobs compensation` keep employer-disclosed base, bonus, equity, signing bonus, total compensation and other amounts separate from external benchmarks and estimates. Source-bound local reviews need exact posting evidence for every employer component and payment-count parameter. External records require publisher/reference/evidence or method/assumptions/evidence; no reference is fetched or independently verified. All records retain optional currency/unit/period/tax/guarantee/date/confidence metadata, with decimal strings and null/empty distinctions.
+
+Annual normalization uses isolated exact Decimal arithmetic, only for known monetary employer amounts/currency and an annual period or explicit source-backed annual payment count. One-time/signing amounts, percentages, share counts and unresolved equity valuation/vesting do not become annual cash. No 12/13 months, hours, weeks, FX, tax, price or guaranteed payout is assumed. Original values and normalization basis remain distinct. Components and stated totals are never summed; external context cannot replace employer disclosure. Profiles, filtering, matching and rankings are unchanged. This adds no dependency, migration, model or external service. Automatic interpretation, package reconciliation, candidate-target comparison and authorized market/FX integrations remain planned. See [the compensation contract](docs/COMPENSATION.md).
 
 Phase 3 wraps application services in LangGraph with branches for unchanged revisions, excluded postings, explicit ineligibility, unavailable models, exhausted budgets, and relevant preparation candidates. LangGraph supplies explicit state/control flow; it is intentionally deferred until these branches exist. [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview).
 
