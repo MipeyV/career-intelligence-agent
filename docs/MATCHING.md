@@ -156,7 +156,10 @@ The [2.3b proposal contract](MATCHING-PROPOSALS.md) now supports local response 
 prompt/version binding and unreviewed drafts without scoring or profile transmission.
 [Opt-in local matching](LOCAL-MATCHING.md) adds a separate consent/field-selection gate
 for Ollama proposals. Both paths still require local review. Independently validated
-automatic dimension analysis, ranking across offers, compensation normalization,
+automatic dimension analysis, compensation normalization,
 persistent analysis cache and measured real-world quality
 remain planned. Synthetic fixtures/tests are coding-assistant-curated; independent
 human annotation review and held-out quality evaluation remain pending.
+
+[Reviewed ranking](RANKING.md) now compares selected current reviews on identical
+included dimension sets, keeping insufficient coverage and invalid inputs visible.

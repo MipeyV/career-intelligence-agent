@@ -1,0 +1,21 @@
+{
+  "jobs": [
+    {
+      "id": 8501,
+      "title": "Python and Rust Engineer",
+      "absolute_url": "https://boards.greenhouse.io/example/jobs/8501?gh_jid=8501",
+      "location": {"name": "Example City"},
+      "content": "Build Python and Rust services. Compensation is not disclosed.",
+      "updated_at": "2026-11-29T00:00:00Z"
+    },
+    {
+      "id": 8502,
+      "title": "Python Engineer",
+      "absolute_url": "https://boards.greenhouse.io/example/jobs/8502?gh_jid=8502",
+      "location": {"name": "Example City"},
+      "content": "Build Python services. Compensation is not disclosed.",
+      "updated_at": "2026-11-29T00:00:00Z"
+    }
+  ],
+  "meta": {"total": 2}
+}

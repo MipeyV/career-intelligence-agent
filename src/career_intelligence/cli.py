@@ -29,7 +29,15 @@ from career_intelligence.matching_proposals import propose_matching_local, repla
 from career_intelligence.ollama_provider import OllamaProvider
 from career_intelligence.presentation import change_table, job_table
 from career_intelligence.preview import preview
-from career_intelligence.storage import StorageError, Store, get_revision, list_changes, list_jobs
+from career_intelligence.ranking import MAX_RANKING_REVIEWS, rank_matching
+from career_intelligence.storage import (
+    StorageError,
+    Store,
+    get_latest_revisions,
+    get_revision,
+    list_changes,
+    list_jobs,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -108,6 +116,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Propose dimensions with configured local profile sharing",
     )
+    ranking_parser = jobs_commands.add_parser(
+        "rank", help="Compare selected current reviews on the same assessed dimensions"
+    )
+    ranking_parser.add_argument("--config", type=Path, required=True)
+    ranking_parser.add_argument("--policy", type=Path, required=True)
+    ranking_parser.add_argument("--review", type=Path, action="append", required=True)
     changes_parser = commands.add_parser("changes", help="Inspect durable change events")
     changes_commands = changes_parser.add_subparsers(dest="changes_command", required=True)
     changes_list = changes_commands.add_parser("list", help="List change events as JSON")
@@ -129,6 +143,12 @@ def main(argv: list[str] | None = None) -> int:
     restore_parser.add_argument("--backup", type=Path, required=True)
     restore_parser.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args(argv)
+    if (
+        args.command == "jobs"
+        and args.jobs_command == "rank"
+        and len(args.review) > MAX_RANKING_REVIEWS
+    ):
+        ranking_parser.error("--review accepts at most 64 documents")
     assessment_date = None
     if args.command == "jobs" and args.jobs_command == "eligibility" and not args.template:
         try:
@@ -148,6 +168,28 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"event": "database_restored", **restored}))
             return 0
         loaded = load_configuration(args.config)
+        if args.command == "jobs" and args.jobs_command == "rank":
+            policy = load_policy(args.policy)
+            reviews = []
+            for path in args.review:
+                try:
+                    reviews.append(load_matching_review(path))
+                except ConfigurationError:
+                    reviews.append(None)
+            selected = get_latest_revisions(
+                loaded.settings.database_path,
+                {review.job_id for review in reviews if review is not None},
+            )
+            result = rank_matching(selected, loaded.profile, policy, reviews)
+            print(json.dumps(result))
+            if result["issues"]:
+                print(
+                    json.dumps(
+                        {"event": "ranking_inputs_rejected", "count": len(result["issues"])}
+                    ),
+                    file=sys.stderr,
+                )
+            return {"complete": 0, "partial": 3, "failed": 1}[result["status"]]
         if args.command == "jobs" and args.jobs_command == "match":
             if args.ollama and loaded.settings.ollama is None:
                 raise ConfigurationError("Configure the ollama model and loopback endpoint first")
