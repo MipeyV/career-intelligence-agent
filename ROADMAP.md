@@ -1,12 +1,18 @@
 # Implementation roadmap
 
-Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c, 2.3a–d and 2.4a were merged through PRs #1-#17, with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4b adds explicit compatible-total goal comparison, without dependencies, migrations or model calls.
+Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c, 2.3a–d and 2.4a–b were merged through PRs #1-#18, with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4b adds explicit compatible-total goal comparison, without dependencies, migrations or model calls.
 
 ## Branches, reviews and CI/CD
 
 The user authorized a direct commit and push of this initial baseline to `main`. Every later increment must use a dedicated branch and a PR to `main`. Start milestone 1.1 on `feat/phase-1-1-bootstrap`; keep each PR focused on a reviewable milestone and report its actual validation results.
 
 Introduce CI in milestone 1.1 rather than waiting for the end of Phase 1. It must validate locked installation, Ruff lint/format, Pytest on Windows and Linux, and package building. Later milestones extend the same pipeline with their regression tests. In Phase 4, introduce delivery automation for Docker/release artifacts and the selected deployment target; deployment credentials and hosting are not assumed.
+
+## Package organization: maintenance increment
+
+Implemented on `refactor/package-layout`, after 2.4b: replace the flat source folder with responsibility packages for collection, persistence, analyses (matching/compensation), providers, CLI, shared primitives and evaluation. Configuration models remain central. Move provider contracts/replay out of extraction and shared proof/date/validation/hash helpers out of peer domain services; add import-boundary and optional-SDK isolation checks. The public CLI entry point and arguments stay unchanged; internal Python imports use the [implemented paths](ARCHITECTURE.md#2-package-layout). No dependencies, database migrations, prompt versions or domain behavior change.
+
+Local validation on 2026-11-29 (Windows/Python 3.12.14): 718 base tests passed, with two optional-provider modules skipped; 762 tests passed with the approved Ollama extra. Ruff lint/format, source/wheel builds and isolated wheel validation passed for both variants. A one-off comparison against `main` found all 65 existing domain/configuration JSON schemas identical; legacy hash regression tests passed. The unchanged 16-case synthetic evaluator completed with zero replay-created events and matching restored records; backup/restore integration tests passed. Annotations still require independent human review, and no live source/inference/private-profile transmission was performed. Hosted Windows/Ubuntu base/extra checks are verified on the PR.
 
 ## Phase 1: deterministic MVP
 

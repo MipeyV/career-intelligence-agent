@@ -4,12 +4,12 @@ from decimal import localcontext
 import pytest
 from pydantic import ValidationError
 
-from career_intelligence.compensation import (
+from career_intelligence.analysis.compensation.service import (
     CompensationReview,
     assess_compensation,
     compensation_template,
 )
-from career_intelligence.config import ConfigurationError
+from career_intelligence.shared.validation import ConfigurationError
 
 SOURCE = "Synthetic salary and payment-count statement."
 

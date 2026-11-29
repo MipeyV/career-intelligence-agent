@@ -6,11 +6,11 @@ import pytest
 
 pytest.importorskip("langchain_ollama", reason="Optional ollama extra is not installed")
 
+from career_intelligence.analysis.extraction import JobExtraction, extract_revision
 from career_intelligence.cli import main
 from career_intelligence.config import ExtractionLimits, OllamaSettings, load_configuration
-from career_intelligence.extraction import JobExtraction, extract_revision
-from career_intelligence.ollama_provider import OllamaProvider
-from career_intelligence.storage import list_jobs
+from career_intelligence.persistence.sqlite import list_jobs
+from career_intelligence.providers.ollama import OllamaProvider
 
 
 def source():
@@ -356,7 +356,7 @@ def test_cli_ollama_mode_preserves_database_and_falls_back_to_regular_listing(
         )
 
     monkeypatch.setattr(
-        "career_intelligence.cli.OllamaProvider",
+        "career_intelligence.cli.app.OllamaProvider",
         lambda settings, limits: OllamaProvider(settings, limits, Transport(handler)),
     )
     assert main(["jobs", "extract", "--config", str(settings), "--job-id", job_id, "--ollama"]) == 0

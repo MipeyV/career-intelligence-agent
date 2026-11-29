@@ -2,15 +2,16 @@ from copy import deepcopy
 
 import pytest
 
-from career_intelligence.config import ConfigurationError, load_configuration
-from career_intelligence.matching import (
+from career_intelligence.analysis.matching.ranking import rank_matching
+from career_intelligence.analysis.matching.service import (
     DIMENSIONS,
     MatchingPolicy,
     MatchingReview,
     load_policy,
     matching_template,
 )
-from career_intelligence.ranking import rank_matching
+from career_intelligence.config import load_configuration
+from career_intelligence.shared.validation import ConfigurationError
 
 SOURCE = "Synthetic Python responsibilities."
 

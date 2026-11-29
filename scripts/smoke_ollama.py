@@ -11,11 +11,11 @@ from pathlib import Path
 import httpx
 from sqlalchemy.exc import SQLAlchemyError
 
-from career_intelligence.collection import CollectionPreview, CollectionSnapshot, Posting
+from career_intelligence.analysis.extraction import JobExtraction, extract_revision
+from career_intelligence.collection.models import CollectionPreview, CollectionSnapshot, Posting
 from career_intelligence.config import ExtractionLimits, OllamaSettings
-from career_intelligence.extraction import JobExtraction, extract_revision
-from career_intelligence.ollama_provider import OllamaProvider
-from career_intelligence.storage import StorageError, Store, get_revision, list_jobs
+from career_intelligence.persistence.sqlite import StorageError, Store, get_revision, list_jobs
+from career_intelligence.providers.ollama import OllamaProvider
 
 FIXTURE = Path(__file__).resolve().parents[1] / "tests/fixtures/extraction/smoke-posting.json"
 

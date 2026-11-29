@@ -115,7 +115,7 @@ sqlite3.connect = forbidden
 yaml.load = forbidden
 Path.open = read_only_open
 import career_intelligence
-import career_intelligence.cli
+import career_intelligence.cli.app
 """
     result = subprocess.run(
         [sys.executable, "-c", script],

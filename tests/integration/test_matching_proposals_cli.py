@@ -4,7 +4,7 @@ import pytest
 
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
-from career_intelligence.storage import list_jobs
+from career_intelligence.persistence.sqlite import list_jobs
 
 
 def prepare(config_files, repository_root, capsys):
@@ -148,7 +148,7 @@ def test_historical_proposals_bind_the_selected_revision_and_keep_the_profile_lo
     def forbidden(*args, **kwargs):
         raise AssertionError("Replay must not instantiate Ollama")
 
-    monkeypatch.setattr("career_intelligence.cli.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.cli.app.OllamaProvider", forbidden)
     source = json.loads((repository_root / "tests/fixtures/greenhouse/matching.json").read_text())
     source["jobs"][0]["content"] = "Responsibilities changed completely."
     changed = tmp_path / "changed.json"

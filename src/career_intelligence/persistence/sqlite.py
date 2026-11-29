@@ -28,9 +28,9 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import SQLAlchemyError
 
-from career_intelligence.collection import CollectionPreview, Posting
+from career_intelligence.analysis.filtering import configuration_hash, evaluate
+from career_intelligence.collection.models import CollectionPreview, Posting
 from career_intelligence.config import CandidateProfile, FilterPolicy, ReconciliationPolicy
-from career_intelligence.filtering import configuration_hash, evaluate
 
 metadata = MetaData()
 schema = Table("schema_version", metadata, Column("version", Integer, primary_key=True))

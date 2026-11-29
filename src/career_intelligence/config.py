@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
-import calendar
 import ipaddress
 import re
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
 
-import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
-from yaml.events import AliasEvent
-from yaml.nodes import MappingNode
+from pydantic import Field, field_validator, model_validator
+
+from career_intelligence.shared.dates import date_bounds, status_date
+from career_intelligence.shared.hashing import canonical_hash
+from career_intelligence.shared.validation import ConfigModel, ConfigurationError
+from career_intelligence.shared.yaml import load_model
 
 Text = Annotated[str, Field(min_length=1)]
 Key = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
@@ -31,53 +31,9 @@ ProfileFieldReference = Annotated[
         ),
     ),
 ]
-MAX_CONFIG_BYTES = 1_048_576
 
 
-class ConfigurationError(ValueError):
-    """An actionable configuration error safe to print without input values."""
-
-
-class _ConfigModel(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid", strict=True, str_strip_whitespace=True, hide_input_in_errors=True
-    )
-
-    @field_validator("schema_version", mode="before", check_fields=False)
-    @classmethod
-    def validate_schema_version_type(cls, value: object) -> object:
-        if type(value) is not int:
-            raise ValueError("schema_version must be an integer")
-        return value
-
-
-def _date_bounds(value: str) -> tuple[date, date]:
-    """Validate ISO year/month/day precision without inventing an exact date."""
-    if not re.fullmatch(r"\d{4}(?:-\d{2}(?:-\d{2})?)?", value):
-        raise ValueError("use YYYY, YYYY-MM or YYYY-MM-DD")
-    parts = [int(part) for part in value.split("-")]
-    year = parts[0]
-    month = parts[1] if len(parts) >= 2 else 1
-    day = parts[2] if len(parts) == 3 else 1
-    try:
-        lower = date(year, month, day)
-        upper_month = month if len(parts) >= 2 else 12
-        upper_day = day if len(parts) == 3 else calendar.monthrange(year, upper_month)[1]
-        return lower, date(year, upper_month, upper_day)
-    except ValueError:
-        raise ValueError("invalid calendar date") from None
-
-
-def _status_date(value: str | None) -> date:
-    if value is None or len(value) != 10:
-        raise ValueError("a dated status requires YYYY-MM-DD")
-    lower, upper = _date_bounds(value)
-    if lower != upper:
-        raise ValueError("a dated status requires YYYY-MM-DD")
-    return lower
-
-
-class Education(_ConfigModel):
+class Education(ConfigModel):
     institution: Text
     degree: Text
     field: Text | None = None
@@ -91,7 +47,7 @@ class Education(_ConfigModel):
     @classmethod
     def validate_graduation(cls, value: str | None) -> str | None:
         if value is not None:
-            _date_bounds(value)
+            date_bounds(value)
         return value
 
     @model_validator(mode="after")
@@ -100,18 +56,18 @@ class Education(_ConfigModel):
             if self.completion_date is not None or self.status_as_of is not None:
                 raise ValueError("completion metadata needs an explicit completed status")
             return self
-        known_on = _status_date(self.status_as_of)
+        known_on = status_date(self.status_as_of)
         if not self.evidence:
             raise ValueError("an explicit completion status requires evidence")
         if self.completion_date is not None:
             if self.completed is not True:
                 raise ValueError("a completion date requires completed true")
-            if _date_bounds(self.completion_date)[0] > known_on:
+            if date_bounds(self.completion_date)[0] > known_on:
                 raise ValueError("completion cannot follow its status attestation")
         return self
 
 
-class Experience(_ConfigModel):
+class Experience(ConfigModel):
     employer: Text
     role: Text
     start: Text
@@ -126,54 +82,54 @@ class Experience(_ConfigModel):
     @classmethod
     def validate_date(cls, value: str | None) -> str | None:
         if value is not None:
-            _date_bounds(value)
+            date_bounds(value)
         return value
 
     @model_validator(mode="after")
     def validate_order(self) -> Self:
-        if self.end and _date_bounds(self.start)[0] > _date_bounds(self.end)[1]:
+        if self.end and date_bounds(self.start)[0] > date_bounds(self.end)[1]:
             raise ValueError("experience end must not precede start")
         if self.ongoing is None:
             if self.status_as_of is not None:
                 raise ValueError("status date requires an explicit ongoing status")
             return self
-        known_on = _status_date(self.status_as_of)
+        known_on = status_date(self.status_as_of)
         if not self.evidence:
             raise ValueError("an explicit ongoing status requires evidence")
-        if _date_bounds(self.start)[0] > known_on:
+        if date_bounds(self.start)[0] > known_on:
             raise ValueError("an employment status cannot precede its possible start")
         if self.ongoing and self.end is not None:
             raise ValueError("ongoing employment cannot have an end date")
-        if self.end is not None and _date_bounds(self.end)[0] > known_on:
+        if self.end is not None and date_bounds(self.end)[0] > known_on:
             raise ValueError("ended employment cannot end after its status attestation")
         return self
 
 
-class Skill(_ConfigModel):
+class Skill(ConfigModel):
     name: Text
     evidence: list[Text] = Field(default_factory=list)
 
 
-class Language(_ConfigModel):
+class Language(ConfigModel):
     name: Text
     proficiency: Text | None = None
     evidence: list[Text] = Field(default_factory=list)
 
 
-class WorkAuthorization(_ConfigModel):
+class WorkAuthorization(ConfigModel):
     location: Text
     status: Literal["authorized", "requires_sponsorship", "unknown"] = "unknown"
     evidence: list[Text] = Field(default_factory=list)
 
 
-class Project(_ConfigModel):
+class Project(ConfigModel):
     name: Text
     description: Text
     skills: list[Text] = Field(default_factory=list)
     evidence: list[Text] = Field(default_factory=list)
 
 
-class CompensationPreferences(_ConfigModel):
+class CompensationPreferences(ConfigModel):
     currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")]
     target_annual_total: PositiveNumber | None = None
     fallback_annual_total: PositiveNumber | None = None
@@ -188,7 +144,7 @@ class CompensationPreferences(_ConfigModel):
         return self
 
 
-class CareerPreferences(_ConfigModel):
+class CareerPreferences(ConfigModel):
     availability: Text | None = None
     target_roles: Annotated[list[Text], Field(min_length=1)]
     target_seniority: list[Text] = Field(default_factory=list)
@@ -201,11 +157,11 @@ class CareerPreferences(_ConfigModel):
     @classmethod
     def validate_availability(cls, value: str | None) -> str | None:
         if value is not None:
-            _date_bounds(value)
+            date_bounds(value)
         return value
 
 
-class CandidateProfile(_ConfigModel):
+class CandidateProfile(ConfigModel):
     schema_version: Literal[1]
     education: list[Education] | None = None
     experience: list[Experience] | None = None
@@ -234,7 +190,12 @@ def profile_hash_payload(profile: CandidateProfile) -> dict:
     return payload
 
 
-class Source(_ConfigModel):
+def profile_hash(profile: CandidateProfile) -> str:
+    """Bind analyses to the canonical profile snapshot, preserving legacy nulls."""
+    return canonical_hash(profile_hash_payload(profile))
+
+
+class Source(ConfigModel):
     key: Key
     provider: Literal[
         "greenhouse",
@@ -288,7 +249,7 @@ class Source(_ConfigModel):
         return self
 
 
-class Company(_ConfigModel):
+class Company(ConfigModel):
     key: Key
     name: Text
     category: Literal["big-tech-ai", "quantitative-finance", "banking-insurance-asset-management"]
@@ -304,7 +265,7 @@ class Company(_ConfigModel):
         return self
 
 
-class CompanyWatchlist(_ConfigModel):
+class CompanyWatchlist(ConfigModel):
     schema_version: Literal[1]
     companies: list[Company]
 
@@ -327,7 +288,7 @@ class CompanyWatchlist(_ConfigModel):
         return self
 
 
-class CollectionLimits(_ConfigModel):
+class CollectionLimits(ConfigModel):
     connect_timeout_seconds: PositiveNumber = 5
     read_timeout_seconds: PositiveNumber = 20
     max_attempts: Annotated[int, Field(ge=1, le=10)] = 3
@@ -339,20 +300,20 @@ class CollectionLimits(_ConfigModel):
     max_items: Annotated[int, Field(ge=1)] = 10000
 
 
-class ReconciliationPolicy(_ConfigModel):
+class ReconciliationPolicy(ConfigModel):
     complete_omissions_required: Annotated[int, Field(ge=2)] = 2
     minimum_absence_hours: Annotated[float, Field(ge=24, allow_inf_nan=False)] = 24
     depletion_fraction: Annotated[float, Field(gt=0, lt=1, allow_inf_nan=False)] = 0.5
 
 
-class FilterPolicy(_ConfigModel):
+class FilterPolicy(ConfigModel):
     role_aliases: dict[Text, list[Text]] = Field(default_factory=dict)
     location_aliases: dict[Text, list[Text]] = Field(default_factory=dict)
     excluded_title_seniority: list[Text] = Field(default_factory=list)
     comparable_pay_filter_enabled: bool = False
 
 
-class ExtractionLimits(_ConfigModel):
+class ExtractionLimits(ConfigModel):
     max_span_hints: Annotated[int, Field(ge=0, le=256)] = 64
     max_input_bytes: Annotated[int, Field(ge=1, le=1_048_576)] = 65_536
     max_output_bytes: Annotated[int, Field(ge=1, le=1_048_576)] = 131_072
@@ -364,7 +325,7 @@ class MatchingProposalLimits(ExtractionLimits):
     """Independent bounds for local matching-response replay and its input contract."""
 
 
-class MatchingLocalSettings(_ConfigModel):
+class MatchingLocalSettings(ConfigModel):
     share_profile: bool = False
     profile_fields: Annotated[list[ProfileFieldReference], Field(max_length=128)] = Field(
         default_factory=list
@@ -379,7 +340,7 @@ class MatchingLocalSettings(_ConfigModel):
         return self
 
 
-class OllamaSettings(_ConfigModel):
+class OllamaSettings(ConfigModel):
     model: Annotated[
         str,
         Field(
@@ -424,7 +385,7 @@ class OllamaSettings(_ConfigModel):
         return value.rstrip("/")
 
 
-class Settings(_ConfigModel):
+class Settings(ConfigModel):
     schema_version: Literal[1]
     profile_file: ConfigPath
     companies_file: ConfigPath
@@ -445,60 +406,6 @@ class Settings(_ConfigModel):
         return value
 
 
-class _SafeConfigLoader(yaml.SafeLoader):
-    """Disallow aliases/duplicate keys; leave ISO date precision as text."""
-
-    yaml_implicit_resolvers = {
-        key: [(tag, regex) for tag, regex in resolvers if tag != "tag:yaml.org,2002:timestamp"]
-        for key, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
-    }
-
-    def compose_node(self, parent: object, index: object) -> object:
-        if self.check_event(AliasEvent):
-            raise yaml.YAMLError("YAML aliases are not supported")
-        return super().compose_node(parent, index)
-
-    def construct_mapping(self, node: MappingNode, deep: bool = False) -> dict:
-        result = {}
-        for key_node, value_node in node.value:
-            key = self.construct_object(key_node, deep=deep)
-            if not isinstance(key, str) or key in result:
-                raise yaml.YAMLError("mapping keys must be unique strings")
-            result[key] = self.construct_object(value_node, deep=deep)
-        return result
-
-
-def _load_model[T: BaseModel](path: Path, model: type[T]) -> T:
-    try:
-        with path.open("rb") as stream:
-            payload = stream.read(MAX_CONFIG_BYTES + 1)
-    except OSError:
-        raise ConfigurationError(
-            f"Cannot read {path}; check that the file exists and is readable"
-        ) from None
-    if len(payload) > MAX_CONFIG_BYTES:
-        raise ConfigurationError(f"Configuration file exceeds the 1 MiB limit: {path}")
-    try:
-        data = yaml.load(payload.decode("utf-8-sig"), Loader=_SafeConfigLoader)
-    except (yaml.YAMLError, UnicodeError, RecursionError):
-        raise ConfigurationError(
-            f"Invalid YAML in {path}; use UTF-8, unique string keys, no aliases or custom tags"
-        ) from None
-    try:
-        return model.model_validate(data)
-    except (ValidationError, RecursionError) as exc:
-        if isinstance(exc, ValidationError):
-            details = "; ".join(
-                f"{'.'.join(map(str, error['loc'])) or 'root'}: {error['msg']}"
-                for error in exc.errors(
-                    include_input=False, include_context=False, include_url=False
-                )
-            )
-        else:
-            details = "configuration nesting exceeds supported limits"
-        raise ConfigurationError(f"Invalid configuration in {path}: {details}") from None
-
-
 @dataclass(frozen=True)
 class LoadedConfiguration:
     settings: Settings
@@ -510,15 +417,15 @@ def load_configuration(path: Path | str) -> LoadedConfiguration:
     """Resolve file paths relative to settings, without creating the database."""
     try:
         settings_path = Path(path).resolve()
-        settings = _load_model(settings_path, Settings)
+        settings = load_model(settings_path, Settings)
         settings = settings.model_copy(
             update={
                 key: (settings_path.parent / getattr(settings, key)).resolve()
                 for key in ("profile_file", "companies_file", "database_path")
             }
         )
-        profile = _load_model(settings.profile_file, CandidateProfile)
-        watchlist = _load_model(settings.companies_file, CompanyWatchlist)
+        profile = load_model(settings.profile_file, CandidateProfile)
+        watchlist = load_model(settings.companies_file, CompanyWatchlist)
     except (OSError, ValueError) as exc:
         if isinstance(exc, ConfigurationError):
             raise

@@ -6,8 +6,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import func, select
 
-from career_intelligence.collection import CollectionPreview, CollectionSnapshot, Posting
-from career_intelligence.storage import (
+from career_intelligence.collection.models import CollectionPreview, CollectionSnapshot, Posting
+from career_intelligence.persistence.sqlite import (
     StorageError,
     Store,
     aliases,
@@ -154,7 +154,7 @@ def test_lock_excludes_other_process_and_releases_after_exit(tmp_path):
     script = """
 import sys
 from pathlib import Path
-from career_intelligence.storage import Store, StorageError
+from career_intelligence.persistence.sqlite import Store, StorageError
 try:
     with Store(Path(sys.argv[1])):
         pass

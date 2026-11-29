@@ -6,7 +6,7 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from career_intelligence.storage import SCHEMA_VERSION, StorageError, _writer_lock
+from career_intelligence.persistence.sqlite import SCHEMA_VERSION, StorageError, _writer_lock
 
 
 def _check(connection: sqlite3.Connection) -> int:

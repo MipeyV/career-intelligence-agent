@@ -10,25 +10,7 @@ from typing import Literal, Self
 import httpx
 from pydantic import ConfigDict, model_validator
 
-from career_intelligence.config import (
-    CandidateProfile,
-    ConfigurationError,
-    MatchingLocalSettings,
-    MatchingProposalLimits,
-    OllamaSettings,
-    _ConfigModel,
-)
-from career_intelligence.extraction import (
-    FixtureProvider,
-    InvalidProviderOutputError,
-    OutputLimitError,
-    ProviderNotInstalledError,
-    ProviderRequest,
-    _reject_constant,
-    _span_hints,
-    _unique_object,
-)
-from career_intelligence.matching import (
+from career_intelligence.analysis.matching.service import (
     DIMENSIONS,
     Dimension,
     DimensionAssessment,
@@ -37,7 +19,23 @@ from career_intelligence.matching import (
     profile_reference_value,
     validate_dimension_evidence,
 )
-from career_intelligence.ollama_provider import OllamaProvider
+from career_intelligence.config import (
+    CandidateProfile,
+    MatchingLocalSettings,
+    MatchingProposalLimits,
+    OllamaSettings,
+)
+from career_intelligence.providers.contracts import (
+    InvalidProviderOutputError,
+    OutputLimitError,
+    ProviderNotInstalledError,
+    ProviderRequest,
+)
+from career_intelligence.providers.fixture import FixtureProvider
+from career_intelligence.providers.ollama import OllamaProvider
+from career_intelligence.shared.evidence import source_span_hints
+from career_intelligence.shared.json import reject_constant, unique_object
+from career_intelligence.shared.validation import ConfigModel, ConfigurationError
 
 PROMPT_VERSION = "matching-proposal-v2"
 SYSTEM_PROMPT = """Propose dimension-specific fit interpretations using the supplied JSON schema.
@@ -59,7 +57,7 @@ fields remain unknown; never guess or reference unshared data. Null facts cannot
 """
 
 
-class MatchingProposal(_ConfigModel):
+class MatchingProposal(ConfigModel):
     schema_version: Literal[1]
     assessments: dict[Dimension, DimensionAssessment | None]
 
@@ -70,7 +68,7 @@ class MatchingProposal(_ConfigModel):
         return self
 
 
-class ProposalResult(_ConfigModel):
+class ProposalResult(ConfigModel):
     model_config = ConfigDict(frozen=True)
     schema_version: Literal[2] = 2
     proposal_version: Literal[2] = 2
@@ -109,7 +107,7 @@ def _prepare_request(revision, profile, policy, limits, *, profile_facts=None):
     content = json.dumps(
         {
             "posting": fields,
-            "span_hints": _span_hints(fields, limits.max_span_hints),
+            "span_hints": source_span_hints(fields, limits.max_span_hints),
             **(
                 {"profile": profile.model_dump(mode="json")}
                 if profile_facts is None
@@ -215,8 +213,8 @@ async def _generate_proposal(
         proposal = MatchingProposal.model_validate(
             json.loads(
                 response,
-                object_pairs_hook=_unique_object,
-                parse_constant=_reject_constant,
+                object_pairs_hook=unique_object,
+                parse_constant=reject_constant,
             )
         )
     except (ValueError, RecursionError):

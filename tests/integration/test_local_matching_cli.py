@@ -5,7 +5,7 @@ import pytest
 
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
-from career_intelligence.storage import list_jobs
+from career_intelligence.persistence.sqlite import list_jobs
 
 
 def prepare(config_files, repository_root, capsys):
@@ -51,7 +51,7 @@ def test_default_consent_is_closed_before_model_creation_and_database_is_unchang
     def forbidden(*args, **kwargs):
         raise AssertionError("Model must not be constructed")
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", forbidden)
     before = [path.read_bytes() for path in (database, profile_path)]
     assert main([*args, "--ollama"]) == 1
     output = capsys.readouterr()
@@ -75,7 +75,7 @@ def test_invalid_selection_refuses_cli_call_without_disclosing_values(
     def forbidden(*args, **kwargs):
         raise AssertionError("Invalid selection must not call a model")
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", forbidden)
     before = database.read_bytes()
     assert main([*args, "--ollama"]) == 2
     output = capsys.readouterr()
@@ -147,7 +147,7 @@ def test_configured_sharing_does_not_make_fixture_replay_call_a_model(
     def forbidden(*args, **kwargs):
         raise AssertionError("Replay must remain local")
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", forbidden)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", forbidden)
     assert (
         main(
             [

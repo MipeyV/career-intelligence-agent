@@ -13,11 +13,11 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 from sqlalchemy import func, select
 
-from career_intelligence.backup import copy_database
-from career_intelligence.collection import CollectionPreview, CollectionSnapshot, Posting
+from career_intelligence.analysis.filtering import configuration_hash, evaluate
+from career_intelligence.collection.models import CollectionPreview, CollectionSnapshot, Posting
 from career_intelligence.config import CandidateProfile, FilterPolicy
-from career_intelligence.filtering import configuration_hash, evaluate
-from career_intelligence.storage import Store, changes, list_changes, list_jobs
+from career_intelligence.persistence.backup import copy_database
+from career_intelligence.persistence.sqlite import Store, changes, list_changes, list_jobs
 
 OBSERVATION = datetime(2026, 11, 27, tzinfo=UTC)
 

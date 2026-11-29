@@ -4,19 +4,20 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
-from career_intelligence.compensation import CompensationReview, Text, assess_compensation
-from career_intelligence.config import (
-    CandidateProfile,
-    ConfigurationError,
-    _ConfigModel,
-    _load_model,
+from career_intelligence.analysis.compensation.service import (
+    CompensationReview,
+    Text,
+    assess_compensation,
 )
-from career_intelligence.eligibility import _hash, profile_hash
+from career_intelligence.config import CandidateProfile, profile_hash
+from career_intelligence.shared.hashing import canonical_hash
+from career_intelligence.shared.validation import ConfigModel, ConfigurationError
+from career_intelligence.shared.yaml import load_model
 
 COMPARISON_VERSION = 1
 
 
-class CompensationComparisonPolicy(_ConfigModel):
+class CompensationComparisonPolicy(ConfigModel):
     schema_version: Literal[1]
     policy_version: Text
     tax_basis: Literal["gross", "net"] | None
@@ -25,7 +26,7 @@ class CompensationComparisonPolicy(_ConfigModel):
 
 def load_comparison_policy(path: Path) -> CompensationComparisonPolicy:
     try:
-        return _load_model(path, CompensationComparisonPolicy)
+        return load_model(path, CompensationComparisonPolicy)
     except ConfigurationError:
         raise ConfigurationError(
             "Cannot load compensation comparison policy; check readability, safe YAML, "
@@ -119,11 +120,11 @@ def compare_compensation(
         "revision": review.revision,
         "revision_fingerprint": review.revision_fingerprint,
         "profile_hash": profile_hash(profile),
-        "policy_hash": _hash(policy.model_dump(mode="json")),
+        "policy_hash": canonical_hash(policy.model_dump(mode="json")),
         "comparison_policy": policy.model_dump(mode="json"),
         "goals": goals,
         "totals": totals,
         "excluded_employer_components": excluded,
         "compensation_assessment": assessment,
     }
-    return {**result, "comparison_hash": _hash(result)}
+    return {**result, "comparison_hash": canonical_hash(result)}

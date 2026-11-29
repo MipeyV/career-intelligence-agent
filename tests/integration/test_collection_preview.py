@@ -4,8 +4,8 @@ import json
 import httpx
 
 from career_intelligence.cli import main
+from career_intelligence.collection.service import preview
 from career_intelligence.config import load_configuration
-from career_intelligence.preview import preview
 
 
 def test_fixture_cli_previews_jobs_without_writing_state(config_files, repository_root, capsys):

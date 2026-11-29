@@ -6,10 +6,10 @@ from copy import deepcopy
 import pytest
 from pydantic import ValidationError
 
+from career_intelligence.analysis.matching.proposals import replay_matching_proposal
+from career_intelligence.analysis.matching.service import DIMENSIONS, MatchingReview, load_policy
 from career_intelligence.config import MatchingProposalLimits, load_configuration
-from career_intelligence.extraction import FixtureProvider
-from career_intelligence.matching import DIMENSIONS, MatchingReview, load_policy
-from career_intelligence.matching_proposals import replay_matching_proposal
+from career_intelligence.providers.fixture import FixtureProvider
 
 
 @pytest.fixture

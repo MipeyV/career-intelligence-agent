@@ -4,11 +4,8 @@ import json
 import pytest
 from pydantic import ValidationError
 
+from career_intelligence.analysis.extraction import JobExtraction, extract_revision
 from career_intelligence.config import ExtractionLimits
-from career_intelligence.extraction import (
-    JobExtraction,
-    extract_revision,
-)
 
 
 def unknown():

@@ -4,9 +4,15 @@ from datetime import timedelta
 import pytest
 
 from career_intelligence.cli import main
-from career_intelligence.collection import CollectionPreview, CollectionSnapshot, Posting
+from career_intelligence.collection.models import CollectionPreview, CollectionSnapshot, Posting
 from career_intelligence.config import load_configuration
-from career_intelligence.storage import StorageError, Store, get_revision, list_changes, list_jobs
+from career_intelligence.persistence.sqlite import (
+    StorageError,
+    Store,
+    get_revision,
+    list_changes,
+    list_jobs,
+)
 
 
 def persisted(config_files, repository_root, capsys):

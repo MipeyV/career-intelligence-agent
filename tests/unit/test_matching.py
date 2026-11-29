@@ -3,8 +3,7 @@ from copy import deepcopy
 import pytest
 from pydantic import ValidationError
 
-from career_intelligence.config import CandidateProfile, ConfigurationError
-from career_intelligence.matching import (
+from career_intelligence.analysis.matching.service import (
     DIMENSIONS,
     MatchingPolicy,
     MatchingReview,
@@ -12,6 +11,8 @@ from career_intelligence.matching import (
     load_policy,
     matching_template,
 )
+from career_intelligence.config import CandidateProfile
+from career_intelligence.shared.validation import ConfigurationError
 
 SOURCE = "Python development. No salary is disclosed."
 

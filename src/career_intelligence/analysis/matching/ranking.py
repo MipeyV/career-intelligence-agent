@@ -2,16 +2,16 @@
 
 from collections import Counter
 
-from career_intelligence.config import CandidateProfile, ConfigurationError
-from career_intelligence.eligibility import profile_hash
-from career_intelligence.matching import (
+from career_intelligence.analysis.matching.service import (
     DIMENSIONS,
     MatchingPolicy,
     MatchingReview,
-    _hash,
     assess_matching,
     policy_hash,
 )
+from career_intelligence.config import CandidateProfile, profile_hash
+from career_intelligence.shared.hashing import canonical_hash
+from career_intelligence.shared.validation import ConfigurationError
 
 MAX_RANKING_REVIEWS = 64
 RANKING_VERSION = 1
@@ -90,7 +90,7 @@ def rank_matching(
             previous = score
         comparisons.append(
             {
-                "comparison_group_id": _hash(
+                "comparison_group_id": canonical_hash(
                     {
                         "profile": current_profile_hash,
                         "policy": current_policy_hash,
@@ -122,4 +122,4 @@ def rank_matching(
         "unranked": sorted(unranked, key=lambda item: item["job_id"]),
         "issues": issues,
     }
-    return {**result, "ranking_hash": _hash(result)}
+    return {**result, "ranking_hash": canonical_hash(result)}

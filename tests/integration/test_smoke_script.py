@@ -5,7 +5,7 @@ import runpy
 import httpx
 import pytest
 
-from career_intelligence.extraction import JobExtraction
+from career_intelligence.analysis.extraction import JobExtraction
 
 
 @pytest.fixture

@@ -6,6 +6,8 @@ import pytest
 
 pytest.importorskip("langchain_ollama", reason="Optional ollama extra is not installed")
 
+from career_intelligence.analysis.matching.proposals import propose_matching_local
+from career_intelligence.analysis.matching.service import load_policy
 from career_intelligence.cli import main
 from career_intelligence.config import (
     MatchingLocalSettings,
@@ -13,10 +15,8 @@ from career_intelligence.config import (
     OllamaSettings,
     load_configuration,
 )
-from career_intelligence.matching import load_policy
-from career_intelligence.matching_proposals import propose_matching_local
-from career_intelligence.ollama_provider import OllamaProvider
-from career_intelligence.storage import list_jobs
+from career_intelligence.persistence.sqlite import list_jobs
+from career_intelligence.providers.ollama import OllamaProvider
 
 
 @pytest.fixture
@@ -327,7 +327,7 @@ def test_live_mode_cli_uses_mock_transport_keeps_private_fields_local_and_preser
         transports.append(mock)
         return OllamaProvider(settings, limits, mock)
 
-    monkeypatch.setattr("career_intelligence.matching_proposals.OllamaProvider", provider)
+    monkeypatch.setattr("career_intelligence.analysis.matching.proposals.OllamaProvider", provider)
     before = [path.read_bytes() for path in (database, profile_path)]
     assert main(args) == 0
     output = capsys.readouterr()

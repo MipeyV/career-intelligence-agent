@@ -1,22 +1,17 @@
 """Deterministic, scoped eligibility from locally reviewed source requirements."""
 
-import hashlib
-import json
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import ConfigDict, Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
-from career_intelligence.config import (
-    CandidateProfile,
-    ConfigurationError,
-    _ConfigModel,
-    _date_bounds,
-    _load_model,
-    profile_hash_payload,
-)
-from career_intelligence.extraction import Evidence
+from career_intelligence.config import CandidateProfile, profile_hash
+from career_intelligence.shared.dates import date_bounds, exact_date
+from career_intelligence.shared.evidence import SourceQuote
+from career_intelligence.shared.hashing import canonical_hash
+from career_intelligence.shared.validation import ConfigModel, ConfigurationError
+from career_intelligence.shared.yaml import load_model
 
 ELIGIBILITY_VERSION = 3
 Text = Annotated[str, Field(min_length=1, max_length=4096)]
@@ -28,22 +23,7 @@ def _key(value: str) -> str:
     return value.strip().casefold()
 
 
-def _exact_date(value: str) -> date:
-    if len(value) != 10:
-        raise ValueError("use an exact YYYY-MM-DD date")
-    lower, upper = _date_bounds(value)
-    if lower != upper:
-        raise ValueError("use an exact YYYY-MM-DD date")
-    return lower
-
-
-class SourceQuote(_ConfigModel):
-    model_config = ConfigDict(str_strip_whitespace=False)
-    text: Annotated[str, Field(min_length=1, max_length=4096, pattern=r"\S")]
-    evidence: Evidence
-
-
-class _Rule(_ConfigModel):
+class _Rule(ConfigModel):
     id: Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
     mandatory: bool = True
     source: SourceQuote
@@ -55,7 +35,7 @@ class _Cutoff(_Rule):
     @field_validator("cutoff")
     @classmethod
     def valid_date(cls, value):
-        _date_bounds(value)
+        date_bounds(value)
         return value
 
 
@@ -78,9 +58,9 @@ class GraduationRule(_Rule):
             raise ValueError("a graduation window needs at least one bound")
         for value in (self.earliest, self.latest):
             if value is not None:
-                _date_bounds(value)
+                date_bounds(value)
         if self.earliest and self.latest:
-            if _date_bounds(self.earliest)[0] > _date_bounds(self.latest)[1]:
+            if date_bounds(self.earliest)[0] > date_bounds(self.latest)[1]:
                 raise ValueError("graduation bounds must be ordered")
         return self
 
@@ -91,7 +71,7 @@ class ExperienceRule(_Rule):
     apprenticeship_counts: bool | None = None
 
 
-class DegreeEquivalence(_ConfigModel):
+class DegreeEquivalence(ConfigModel):
     """A local review decision for one qualification and one accepted label."""
 
     education_index: Annotated[int, Field(ge=0)]
@@ -124,11 +104,11 @@ class DegreeRule(_Rule):
                 raise ValueError("a bound degree window requires an explicit completion policy")
             for value in (self.graduation_earliest, self.graduation_latest):
                 if value is not None:
-                    _date_bounds(value)
+                    date_bounds(value)
             if self.graduation_earliest and self.graduation_latest:
                 if (
-                    _date_bounds(self.graduation_earliest)[0]
-                    > _date_bounds(self.graduation_latest)[1]
+                    date_bounds(self.graduation_earliest)[0]
+                    > date_bounds(self.graduation_latest)[1]
                 ):
                     raise ValueError("degree graduation bounds must be ordered")
         return self
@@ -209,7 +189,7 @@ def _walk(rules):
             stack.extend((child, depth + 1) for child in reversed(children))
 
 
-class CandidateAssertions(_ConfigModel):
+class CandidateAssertions(ConfigModel):
     # Explicit completeness is needed before absence can become a contradiction.
     complete_sections: list[Literal["experience", "education", "languages"]] = Field(
         default_factory=list, max_length=3
@@ -218,7 +198,7 @@ class CandidateAssertions(_ConfigModel):
     work_locations: Annotated[list[Text], Field(max_length=64)] | None = None
 
 
-class ReviewedRequirements(_ConfigModel):
+class ReviewedRequirements(ConfigModel):
     schema_version: Literal[1, 2, 3]
     job_id: Text
     revision: Annotated[int, Field(ge=1)]
@@ -240,7 +220,7 @@ class ReviewedRequirements(_ConfigModel):
 
     @model_validator(mode="after")
     def consistent_review(self) -> Self:
-        _exact_date(self.reviewed_on)
+        exact_date(self.reviewed_on)
         if not self.reviewed_by.strip():
             raise ValueError("reviewer must be identified")
         nodes = list(_walk(self.constraints))
@@ -263,15 +243,6 @@ class ReviewedRequirements(_ConfigModel):
         return self
 
 
-def _hash(value) -> str:
-    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
-    return hashlib.sha256(encoded.encode()).hexdigest()
-
-
-def profile_hash(profile: CandidateProfile) -> str:
-    return _hash(profile_hash_payload(profile))
-
-
 def review_template(revision: dict, profile: CandidateProfile) -> dict:
     return {
         "schema_version": 3,
@@ -289,7 +260,7 @@ def review_template(revision: dict, profile: CandidateProfile) -> dict:
 
 def load_review(path: Path) -> ReviewedRequirements:
     try:
-        return _load_model(path, ReviewedRequirements)
+        return load_model(path, ReviewedRequirements)
     except ConfigurationError:
         # Discriminator validation messages can contain the untrusted tag value.
         raise ConfigurationError(
@@ -320,8 +291,8 @@ def _combine(outcomes: list[Outcome], *, any_of: bool = False) -> Outcome:
 
 
 def _window_outcome(low, high, earliest, latest):
-    lower_min, lower_max = _date_bounds(earliest) if earliest else (date.min, date.min)
-    upper_min, upper_max = _date_bounds(latest) if latest else (date.max, date.max)
+    lower_min, lower_max = date_bounds(earliest) if earliest else (date.min, date.min)
+    upper_min, upper_max = date_bounds(latest) if latest else (date.max, date.max)
     if high < lower_min or low > upper_max:
         return "contradiction"
     if low >= lower_max and high <= upper_min:
@@ -372,11 +343,11 @@ def _degree(profile, rule, assertions, as_of):
             continue
         actual = None
         if item.completed is True:
-            known_on = _exact_date(item.status_as_of)
+            known_on = exact_date(item.status_as_of)
             actual = (
                 (
-                    _date_bounds(item.completion_date)[0],
-                    min(_date_bounds(item.completion_date)[1], known_on),
+                    date_bounds(item.completion_date)[0],
+                    min(date_bounds(item.completion_date)[1], known_on),
                 )
                 if item.completion_date
                 else (date.min, known_on)
@@ -394,13 +365,13 @@ def _degree(profile, rule, assertions, as_of):
                     if actual[0] > as_of
                     else "unknown"
                 )
-            elif item.completed is False and _exact_date(item.status_as_of) >= as_of:
+            elif item.completed is False and exact_date(item.status_as_of) >= as_of:
                 outcome = "contradiction"
             else:
                 outcome = "unknown"
         else:
             bounds = actual or (
-                _date_bounds(item.expected_graduation) if item.expected_graduation else None
+                date_bounds(item.expected_graduation) if item.expected_graduation else None
             )
             outcome = (
                 "met" if actual and actual[1] <= as_of else "potential" if bounds else "unknown"
@@ -437,16 +408,16 @@ def _experience(profile, rule, assertions, as_of):
                 credit = None
         if credit is False:
             continue
-        start_low, start_high = _date_bounds(episode.start)
+        start_low, start_high = date_bounds(episode.start)
         if episode.end is None:
-            end_low = _exact_date(episode.status_as_of) if episode.ongoing is True else start_low
+            end_low = exact_date(episode.status_as_of) if episode.ongoing is True else start_low
             end_high = (
-                min(as_of, _exact_date(episode.status_as_of)) if episode.ongoing is False else as_of
+                min(as_of, exact_date(episode.status_as_of)) if episode.ongoing is False else as_of
             )
         else:
-            end_low, end_high = _date_bounds(episode.end)
+            end_low, end_high = date_bounds(episode.end)
             if episode.ongoing is False:
-                end_high = min(end_high, _exact_date(episode.status_as_of))
+                end_high = min(end_high, exact_date(episode.status_as_of))
         cap = as_of.toordinal() + 1
         possible.append((start_low.toordinal(), min(cap, end_high.toordinal() + 1)))
         if credit is True and (episode.end is not None or episode.ongoing is True):
@@ -467,27 +438,25 @@ def _experience(profile, rule, assertions, as_of):
 
 def _evaluate_rule(rule, profile, assertions, as_of):
     if isinstance(rule, DeadlineRule):
-        low, high = _date_bounds(rule.cutoff)
+        low, high = date_bounds(rule.cutoff)
         outcome = "met" if as_of <= low else "contradiction" if as_of > high else "unknown"
         return outcome, "deadline_" + outcome, [], {}
     if isinstance(rule, AvailabilityRule):
         value = profile.preferences.availability
         if value is None:
             return "unknown", "availability_unknown", ["preferences.availability"], {}
-        low, high = _date_bounds(value)
-        cutoff_low, cutoff_high = _date_bounds(rule.cutoff)
+        low, high = date_bounds(value)
+        cutoff_low, cutoff_high = date_bounds(rule.cutoff)
         outcome = (
             "met" if high <= cutoff_low else "contradiction" if low > cutoff_high else "unknown"
         )
         return outcome, "availability_" + outcome, ["preferences.availability"], {}
     if isinstance(rule, GraduationRule):
         dates = [education.expected_graduation for education in profile.education or []]
-        lower = _date_bounds(rule.earliest)[1] if rule.earliest else date.min
-        upper = _date_bounds(rule.latest)[0] if rule.latest else date.max
+        lower = date_bounds(rule.earliest)[1] if rule.earliest else date.min
+        upper = date_bounds(rule.latest)[0] if rule.latest else date.max
         fits = any(
-            value is not None
-            and lower <= _date_bounds(value)[0]
-            and _date_bounds(value)[1] <= upper
+            value is not None and lower <= date_bounds(value)[0] and date_bounds(value)[1] <= upper
             for value in dates
         )
         return (
@@ -624,9 +593,9 @@ def assess_eligibility(
     for section in review.candidate_assertions.complete_sections:
         if getattr(profile, section) is None:
             raise ConfigurationError("An unknown profile section cannot be declared complete")
-    reviewed_on = _exact_date(review.reviewed_on)
+    reviewed_on = exact_date(review.reviewed_on)
     for item in [*(profile.education or []), *(profile.experience or [])]:
-        if item.status_as_of is not None and _exact_date(item.status_as_of) > reviewed_on:
+        if item.status_as_of is not None and exact_date(item.status_as_of) > reviewed_on:
             raise ConfigurationError("A profile status cannot be attested after the review date")
     results = [
         _assess_node(rule, revision, profile, review.candidate_assertions, as_of)
@@ -652,8 +621,8 @@ def assess_eligibility(
         "revision": review.revision,
         "revision_fingerprint": review.revision_fingerprint,
         "profile_hash": review.profile_hash,
-        "review_hash": _hash(review.model_dump(mode="json")),
-        "assessment_hash": _hash(
+        "review_hash": canonical_hash(review.model_dump(mode="json")),
+        "assessment_hash": canonical_hash(
             {
                 "version": ELIGIBILITY_VERSION,
                 "review": review.model_dump(mode="json"),

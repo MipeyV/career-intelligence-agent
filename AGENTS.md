@@ -2,13 +2,14 @@
 
 ## Scope and workflow
 
-- Read `README.md`, `ARCHITECTURE.md`, and `ROADMAP.md` before implementation. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a are merged. Increment 2.4b compares explicit compatible employer totals with configured target/fallback goals without decisions or state changes. Package reconciliation and external benchmark/FX integration remain planned. Broader model quality remains unvalidated and live validation stays opt-in.
+- Read `README.md`, `ARCHITECTURE.md`, and `ROADMAP.md` before implementation. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–b are merged. Compensation comparison aligns explicit compatible employer totals with configured target/fallback goals without decisions or state changes. Package reconciliation and external benchmark/FX integration remain planned. Broader model quality remains unvalidated and live validation stays opt-in.
 - The user approved the Phase 1 scope and dependency set on 2026-11-25. Implement one independently testable milestone at a time; do not re-request approval for routine work or dependencies already approved within Phase 1.
 - The user approved the optional local Ollama extra on 2026-11-27: LangChain Core 1.8.5, LangChain Ollama 1.2.0 and their locked transitives. This does not authorize model downloads, cloud inference, trace uploads or private-profile transmission. Preserve base installation without the extra; verify both variants offline and in Windows/Ubuntu CI. Do not re-request approval for this approved dependency set.
 - The user authorized the initial documentation baseline to be committed and pushed directly to `main`. After that baseline, create a dedicated branch before making each increment and open a PR targeting `main`; do not push subsequent changes directly to `main`. Begin with `feat/phase-1-1-bootstrap`.
 - Maintain the GitHub Actions workflow introduced with milestone 1.1, covering locked installation, Ruff lint/format, offline Pytest on Windows and Linux, package-build and isolated wheel validation. Extend CI as functionality grows; add delivery automation at Phase 4 when the release/deployment target is defined.
 - Explain major architectural changes. Obtain approval before adding significant dependencies, new paid/external services, changing scope, or bringing forward later phases.
 - Keep a runnable CLI after the bootstrap milestone, and update documentation to distinguish implemented behavior from plans. Do not document imaginary successful tests or live API checks.
+- Follow the implemented package layout and dependency boundaries in `ARCHITECTURE.md` section 2. Keep CLI composition, collection, persistence, analyses, provider adapters and shared primitives separate. Optional SDK imports belong only in the lazy Ollama adapter; update package-boundary tests when intentionally changing a boundary. Preserve the `career_intelligence.cli:main` entry point.
 - Use a modular monolith and ordinary deterministic services. Introduce LangChain and LangGraph at their planned boundaries. Do not add multiple autonomous agents, queues, vector databases, or SaaS infrastructure without a demonstrated requirement and approval.
 
 ## Domain invariants
