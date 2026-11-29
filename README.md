@@ -133,6 +133,8 @@ To compare up to 64 selected reviewed opportunities, use `jobs rank --config ...
 
 ## Reviewed compensation
 
+Reviewed compensation now also supports explicit package membership and alternatives through `--packages-template` / `--packages-review`. Each relationship requires source evidence; individual bound checks neither sum components nor select an offer. See [the package review guide](docs/COMPENSATION-PACKAGES.md).
+
 `jobs compensation --config ... --job-id JOB_ID --template` prepares an unreviewed source-bound document. After local review, `--review PATH` reports separate employer components, external benchmarks and estimates. Exact decimal strings preserve ranges and unknowns; recurring rates annualize only with explicit source-backed payment counts. No components are summed, no FX/tax/equity value is inferred, and no profile/filter/matching/database state changes. See [the compensation guide](docs/COMPENSATION.md) for the disposable example and normalization limits.
 
 Add `--compare-policy conf/compensation-comparison.example.yml` to a reviewed assessment to compare each explicit employer total with the current profile's target and fallback independently. The selected policy defines gross/net and guaranteed/variable/target compatibility; no basis or FX conversion is assumed. Base pay, benchmarks and estimates never replace an unknown total, and alternatives remain separate. See [the comparison guide](docs/COMPENSATION-COMPARISON.md); the example policy is synthetic, not a personal recommendation.

@@ -13,6 +13,11 @@ from career_intelligence.analysis.compensation.comparison import (
     compare_compensation,
     load_comparison_policy,
 )
+from career_intelligence.analysis.compensation.packages import (
+    load_package_review,
+    package_template,
+    reconcile_packages,
+)
 from career_intelligence.analysis.compensation.service import (
     assess_compensation,
     compensation_template,
@@ -145,8 +150,15 @@ def main(argv: list[str] | None = None) -> int:
     pay_mode = pay_parser.add_mutually_exclusive_group(required=True)
     pay_mode.add_argument("--template", action="store_true")
     pay_mode.add_argument("--review", type=Path)
-    pay_parser.add_argument(
+    pay_details = pay_parser.add_mutually_exclusive_group()
+    pay_details.add_argument(
         "--compare-policy", type=Path, help="Compare explicit employer totals with profile goals"
+    )
+    pay_details.add_argument(
+        "--packages-template", action="store_true", help="Prepare an unreviewed package template"
+    )
+    pay_details.add_argument(
+        "--packages-review", type=Path, help="Check reviewed employer packages and alternatives"
     )
     changes_parser = commands.add_parser("changes", help="Inspect durable change events")
     changes_commands = changes_parser.add_subparsers(dest="changes_command", required=True)
@@ -172,10 +184,10 @@ def main(argv: list[str] | None = None) -> int:
     if (
         args.command == "jobs"
         and args.jobs_command == "compensation"
-        and args.compare_policy is not None
+        and (args.compare_policy is not None or args.packages_template or args.packages_review)
         and args.template
     ):
-        pay_parser.error("--compare-policy requires --review")
+        pay_parser.error("each comparison/package option requires --review")
     if (
         args.command == "jobs"
         and args.jobs_command == "rank"
@@ -209,16 +221,21 @@ def main(argv: list[str] | None = None) -> int:
                 result = compensation_template(revision)
             else:
                 review = load_compensation_review(args.review)
-                result = (
-                    compare_compensation(
+                if args.packages_template:
+                    result = package_template(revision, review)
+                elif args.packages_review is not None:
+                    result = reconcile_packages(
+                        revision, review, load_package_review(args.packages_review)
+                    )
+                elif args.compare_policy is not None:
+                    result = compare_compensation(
                         revision,
                         review,
                         loaded.profile,
                         load_comparison_policy(args.compare_policy),
                     )
-                    if args.compare_policy is not None
-                    else assess_compensation(revision, review)
-                )
+                else:
+                    result = assess_compensation(revision, review)
             print(json.dumps(result))
             return 0
         if args.command == "jobs" and args.jobs_command == "rank":

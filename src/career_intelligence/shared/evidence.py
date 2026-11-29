@@ -28,6 +28,16 @@ class SourceQuote(ConfigModel):
     evidence: Evidence
 
 
+def source_quote_matches(quote: SourceQuote, fields: dict) -> bool:
+    """Check textual presence only; this does not validate an interpretation."""
+    value = fields.get(quote.evidence.field)
+    return (
+        isinstance(value, str)
+        and quote.evidence.end <= len(value)
+        and value[quote.evidence.start : quote.evidence.end] == quote.text
+    )
+
+
 def source_span_hints(fields: dict, limit: int) -> list[dict]:
     """Bounded position hints; the original fields remain the evidence authority."""
     hints = []
