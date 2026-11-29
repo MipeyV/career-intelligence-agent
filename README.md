@@ -4,7 +4,7 @@ A personal job monitoring and career recommendation system, designed to grow int
 
 ## Current status
 
-**Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–b merged.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected opportunities on comparable dimensions. Compensation keeps employer disclosures, benchmarks and estimates separate, with exact amounts/source-backed annualization; explicit compatible employer totals can now be compared with configured target/fallback goals. Unknowns stay visible and comparisons do not exclude jobs or change matching. Proposals support offline replay and opt-in local Ollama with sharing disabled by default. Live matching quality remains unmeasured. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
+**Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–c merged.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected opportunities on comparable dimensions. Compensation keeps employer disclosures, benchmarks and estimates separate, with exact amounts/source-backed annualization; explicit compatible employer totals can now be compared with configured target/fallback goals. Unknowns stay visible and comparisons do not exclude jobs or change matching. Proposals support offline replay and opt-in local Ollama with sharing disabled by default. Live matching quality remains unmeasured. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions and [ROADMAP.md](ROADMAP.md) for independently testable milestones and MVP acceptance criteria. [AGENTS.md](AGENTS.md) defines implementation rules for future contributors.
 
@@ -66,6 +66,8 @@ Runtime and development versions are pinned with hashes in `uv.lock`. Use `uv sy
 The user approved the Phase 1 dependency set on 2026-11-25 and the optional local Ollama dependency set on 2026-11-27. `uv sync --locked --dev --extra ollama` installs pinned LangChain Core/Ollama integrations and their locked transitive dependencies. The default installation stays independent of those packages. See the [dependency review](docs/OLLAMA-DEPENDENCIES.md). LangGraph remains planned for Phase 3.
 
 ## Offline structured-extraction contract
+
+Optional `--cache` retains successful source-only extractions locally and revalidates hits without another provider attempt. `--refresh-cache` explicitly recomputes; cached Ollama also requires a declared model digest. Uncached extraction remains read-only. See [the cache guide](docs/EXTRACTION-CACHE.md) for disposable commands, schema migration, failure behavior and limits. Global budgets and private-profile analysis caching remain planned.
 
 After persisting the synthetic Greenhouse fixture, take the Research Engineer job ID from `jobs list` and validate its prepared response against revision 1:
 

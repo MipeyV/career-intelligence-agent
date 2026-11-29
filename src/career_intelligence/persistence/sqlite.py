@@ -19,6 +19,7 @@ from sqlalchemy import (
     MetaData,
     String,
     Table,
+    Text,
     UniqueConstraint,
     create_engine,
     event,
@@ -137,7 +138,19 @@ filter_decisions = Table(
     Column("evaluated_at", String, nullable=False),
     ForeignKeyConstraint(["job_id", "revision"], ["job_revisions.job_id", "job_revisions.number"]),
 )
-SCHEMA_VERSION = 3
+extraction_cache = Table(
+    "extraction_cache",
+    metadata,
+    Column("cache_key", String, primary_key=True),
+    Column("job_id", String, nullable=False),
+    Column("revision", Integer, nullable=False),
+    Column("identity", JSON, nullable=False),
+    Column("response", Text, nullable=False),
+    Column("response_sha256", String, nullable=False),
+    Column("stored_at", String, nullable=False),
+    ForeignKeyConstraint(["job_id", "revision"], ["job_revisions.job_id", "job_revisions.number"]),
+)
+SCHEMA_VERSION = 4
 
 
 class StorageError(RuntimeError):
@@ -244,15 +257,17 @@ def _engine(path: Path, *, readonly: bool = False):
     return engine
 
 
-def _check_schema(connection):
-    if list(connection.scalars(select(schema.c.version))) != [SCHEMA_VERSION]:
+def _check_schema(connection, *, allow_legacy: bool = False):
+    versions = list(connection.scalars(select(schema.c.version)))
+    if versions != [SCHEMA_VERSION] and not (allow_legacy and versions == [3]):
         raise StorageError("Unsupported database schema version")
 
 
 class Store:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, recover_collection: bool = True):
         self.path = path.resolve()
         self.engine = None
+        self.recover_collection = recover_collection
 
     def __enter__(self):
         try:
@@ -278,6 +293,10 @@ class Store:
                         tables = inspect(connection).get_table_names()
                     if version == [2]:
                         filter_decisions.create(connection)
+                        connection.execute(schema.update().values(version=3))
+                        version = [3]
+                    if version == [3]:
+                        extraction_cache.create(connection)
                         connection.execute(schema.update().values(version=SCHEMA_VERSION))
                         tables = inspect(connection).get_table_names()
                     _check_schema(connection)
@@ -287,9 +306,10 @@ class Store:
                     # Initial numbered migration, applied only to an empty database.
                     metadata.create_all(connection)
                     connection.execute(schema.insert().values(version=SCHEMA_VERSION))
-                connection.execute(
-                    runs.update().where(runs.c.status == "running").values(status="interrupted")
-                )
+                if self.recover_collection:
+                    connection.execute(
+                        runs.update().where(runs.c.status == "running").values(status="interrupted")
+                    )
         except Exception:
             self.__exit__(None, None, None)
             raise
@@ -782,7 +802,7 @@ def list_jobs(
     engine = _engine(path.resolve(), readonly=True)
     try:
         with engine.connect() as connection:
-            _check_schema(connection)
+            _check_schema(connection, allow_legacy=True)
             if decisions and (not config_hash or not decisions <= {"keep", "review", "exclude"}):
                 raise StorageError(
                     "Decision filtering requires a current configuration and valid labels"
@@ -854,7 +874,7 @@ def get_latest_revisions(path: Path, job_ids: set[str]) -> dict[str, dict]:
     engine = _engine(path.resolve(), readonly=True)
     try:
         with engine.connect() as connection:
-            _check_schema(connection)
+            _check_schema(connection, allow_legacy=True)
             statement = (
                 select(
                     revisions.c.job_id,
@@ -879,7 +899,7 @@ def get_revision(path: Path, job_id: str, *, number: int | None = None) -> dict:
     engine = _engine(path.resolve(), readonly=True)
     try:
         with engine.connect() as connection:
-            _check_schema(connection)
+            _check_schema(connection, allow_legacy=True)
             statement = (
                 select(
                     revisions.c.job_id,
@@ -909,7 +929,7 @@ def list_changes(
     engine = _engine(path.resolve(), readonly=True)
     try:
         with engine.connect() as connection:
-            _check_schema(connection)
+            _check_schema(connection, allow_legacy=True)
             statement = select(changes)
             if since_run is not None:
                 # SQLite rowid orders committed run creation, including runs without events.

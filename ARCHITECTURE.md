@@ -1,6 +1,6 @@
 # Architecture proposal
 
-Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–b are merged, including explicit compensation-goal comparison. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
+Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–c are merged, including explicit compensation-goal comparison. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
 
 ## 1. Design and scope
 
@@ -45,6 +45,7 @@ src/career_intelligence/
     persistence/
         sqlite.py             # identity, revisions, lifecycle, queries and filter persistence
         backup.py             # verified SQLite backup/restore
+        extraction_cache.py   # bounded transactional derived-response cache
     analysis/
         filtering.py          # conservative deterministic discovery filters
         extraction.py         # quoted extraction validation and provider-neutral orchestration
@@ -62,6 +63,7 @@ src/career_intelligence/
         fixture.py            # bounded local response replay
         ollama.py             # optional local adapter; lazy SDK imports
     shared/
+        analysis_cache.py     # versioned source-only extraction cache identity
         validation.py         # strict Pydantic bases and safe configuration errors
         yaml.py               # bounded safe loading, redacted diagnostics
         dates.py              # precision-preserving calendar helpers
@@ -70,6 +72,8 @@ src/career_intelligence/
         json.py               # strict untrusted JSON decoding callbacks
     evaluation/
         service.py            # offline synthetic benchmark and recovery evaluation
+    workflows/
+        extraction.py         # explicit cache orchestration; no lock during provider awaits
 ```
 
 `shared` imports no domain or infrastructure packages. Configuration depends on shared helpers. Collection depends on configuration and its own contracts; it cannot invoke analysis, storage or inference. Deterministic analysis uses configuration, shared types and posting contracts, without importing CLI, persistence or provider adapters. Extraction depends only on the provider protocol. Matching proposals explicitly orchestrate fixture/Ollama adapters; they remain separate from reviewed scoring. Persistence uses posting contracts and deterministic filtering. Providers do not import analyses; only the Ollama adapter imports the optional SDK. CLI and evaluation compose these services. Offline architecture tests enforce these internal import boundaries and SDK isolation.
@@ -241,6 +245,8 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
 
 ## 7. Trade-offs and deployment assumptions
+
+Increment 2.5a introduces an opt-in source-only extraction cache and a small application workflow composing the existing validator/provider boundary with SQLite persistence. Schema 4 adds one table with unique request identity and a job-revision foreign key; source queries accept schema 3 read-only, while cache saves or normal collection writers migrate additively. Cache-only writes do not recover collection runs. Successful responses alone are saved, every hit is revalidated, and explicit refresh replaces derived cache data only after success. Keys bind the complete request/result contract, prompt version, source revision, limits, provider settings, runtime versions and fixture bytes or declared local model digest. Inputs are snapshotted and no writer lock spans inference. Concurrent misses may both call the provider; the first committed success wins unless refresh is selected. Corruption fails closed without provider fallback; write failure preserves the extraction with an explicit diagnostic. Source/profile/filter state remains separate. Cache evaluator version must change with otherwise unbound behavior changes. Global budgets and caching of private-profile analyses remain planned; see [the cache contract](docs/EXTRACTION-CACHE.md).
 
 Increment 2.4c adds a separate source-only package review bound to the full compensation review and selected revision. Packages reference one disclosed employer total and reviewed non-total members; explicit alternative groups remain disjoint and unselected. Every relationship/empty-member quote and all references are validated, including unannualized records. Individual exact-decimal checks require known identical currency, tax/guarantee basis and reference date; missing normalization/bases/bounds remain not comparable or unknown. No components or totals are summed, and no-conflict results do not prove package consistency. Existing source-pay/goal-comparison contracts and all source/profile/filter/matching state remain unchanged. The CLI exposes mutually exclusive `--packages-template`/`--packages-review` options requiring `--review`; see [the package contract](docs/COMPENSATION-PACKAGES.md).
 

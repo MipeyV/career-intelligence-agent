@@ -9,6 +9,7 @@ from career_intelligence.config import load_configuration
 from career_intelligence.persistence.sqlite import (
     StorageError,
     Store,
+    extraction_cache,
     filter_decisions,
     jobs,
     list_jobs,
@@ -70,11 +71,12 @@ def test_migrate_schema_two(config_files):
     db = load_configuration(settings).settings.database_path
     with Store(db) as store:
         with store.engine.begin() as connection:
+            extraction_cache.drop(connection)
             filter_decisions.drop(connection)
             connection.execute(schema.update().values(version=2))
     with Store(db) as store:
         with store.engine.connect() as connection:
-            assert connection.scalar(select(schema.c.version)) == 3
+            assert connection.scalar(select(schema.c.version)) == 4
             assert connection.scalar(select(func.count()).select_from(filter_decisions)) == 0
 
 

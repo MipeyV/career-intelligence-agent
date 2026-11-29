@@ -57,6 +57,7 @@ from career_intelligence.providers.fixture import FixtureProvider
 from career_intelligence.providers.ollama import OllamaProvider
 from career_intelligence.shared.dates import exact_date
 from career_intelligence.shared.validation import ConfigurationError
+from career_intelligence.workflows.extraction import extract_with_cache
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -104,6 +105,15 @@ def main(argv: list[str] | None = None) -> int:
     extraction_mode.add_argument("--response-fixture", type=Path)
     extraction_mode.add_argument(
         "--ollama", action="store_true", help="Call configured local Ollama"
+    )
+    extraction_parser.add_argument(
+        "--cache", action="store_true", help="Cache grounded extractions locally"
+    )
+    extraction_parser.add_argument(
+        "--refresh-cache", action="store_true", help="Replace cache after a successful attempt"
+    )
+    extraction_parser.add_argument(
+        "--model-revision", help="Declared SHA-256 model digest for cached Ollama"
     )
     eligibility_parser = jobs_commands.add_parser(
         "eligibility", help="Assess locally reviewed requirements without changing job state"
@@ -181,6 +191,11 @@ def main(argv: list[str] | None = None) -> int:
     restore_parser.add_argument("--backup", type=Path, required=True)
     restore_parser.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == "jobs" and args.jobs_command == "extract":
+        if args.refresh_cache and not args.cache:
+            extraction_parser.error("--refresh-cache requires --cache")
+        if args.model_revision is not None and not (args.cache and args.ollama):
+            extraction_parser.error("--model-revision requires --cache and --ollama")
     if (
         args.command == "jobs"
         and args.jobs_command == "compensation"
@@ -329,16 +344,37 @@ def main(argv: list[str] | None = None) -> int:
                 if args.ollama
                 else FixtureProvider(args.response_fixture, limits.max_output_bytes)
             )
-            result = asyncio.run(
-                extract_revision(
-                    revision,
-                    provider,
-                    provider_name="ollama" if args.ollama else "fixture",
-                    limits=limits,
-                    model_name=loaded.settings.ollama.model if args.ollama else None,
+            if args.cache:
+                envelope = asyncio.run(
+                    extract_with_cache(
+                        loaded.settings.database_path,
+                        revision,
+                        provider,
+                        limits=limits,
+                        model_revision=args.model_revision,
+                        refresh=args.refresh_cache,
+                    )
                 )
-            )
-            print(result.model_dump_json())
+                result = envelope.result
+                print(envelope.model_dump_json())
+                if envelope.cache_status in {"rejected", "unavailable", "write_failed"}:
+                    print(
+                        json.dumps(
+                            {"event": "extraction_cache_failed", "status": envelope.cache_status}
+                        ),
+                        file=sys.stderr,
+                    )
+            else:
+                result = asyncio.run(
+                    extract_revision(
+                        revision,
+                        provider,
+                        provider_name="ollama" if args.ollama else "fixture",
+                        limits=limits,
+                        model_name=loaded.settings.ollama.model if args.ollama else None,
+                    )
+                )
+                print(result.model_dump_json())
             if result.status != "complete":
                 print(
                     json.dumps({"event": "extraction_failed", "status": result.status}),

@@ -93,6 +93,32 @@ def main() -> None:
         )
         assert "--response-fixture" in extraction_help
         assert "--ollama" in extraction_help
+        assert "--cache" in extraction_help and "--refresh-cache" in extraction_help
+        cache_smoke = (
+            "import asyncio; from pathlib import Path; "
+            "from career_intelligence.config import load_configuration; "
+            "from career_intelligence.collection.service import preview; "
+            "from career_intelligence.persistence.sqlite import Store, list_jobs, get_revision; "
+            "from career_intelligence.providers.fixture import FixtureProvider; "
+            "from career_intelligence.workflows.extraction import extract_with_cache; "
+            f"config = load_configuration(Path({str(root / 'conf/settings.yml')!r})); "
+            "snapshot = asyncio.run(preview(config, fixture=Path("
+            f"{str(root / 'tests/fixtures/greenhouse/initial.json')!r}))); "
+            "path = Path('cache-smoke.sqlite3'); "
+            "\nwith Store(path) as store:\n    store.ingest(snapshot)\n"
+            "job = next(job for job in list_jobs(path) "
+            "if job['payload']['title'] == 'Research Engineer'); "
+            "revision = get_revision(path, job['id']); provider = FixtureProvider(Path("
+            f"{str(root / 'tests/fixtures/extraction/initial-response.json')!r}), 131072); "
+            "first = asyncio.run(extract_with_cache(path, revision, provider, "
+            "limits=config.settings.extraction)); "
+            "second = asyncio.run(extract_with_cache(path, revision, provider, "
+            "limits=config.settings.extraction)); "
+            "assert first.cache_status == 'stored' and second.cache_status == 'hit'; "
+            "assert second.result.provider_attempts == 0; "
+            "assert second.result.extraction == first.result.extraction"
+        )
+        run(str(python), "-c", cache_smoke, cwd=directory, env=env)
         eligibility_help = run(
             str(python),
             "-c",

@@ -13,6 +13,7 @@ BOUNDARIES = {
     "analysis": ("analysis", "collection.models", "config", "shared", "providers.contracts"),
     "providers": ("providers", "config", "shared"),
     "persistence": ("persistence", "collection.models", "analysis.filtering", "config", "shared"),
+    "workflows": ("analysis", "config", "providers", "persistence", "shared"),
 }
 PROPOSALS = "analysis.matching.proposals"
 OPTIONAL_SDKS = ("langchain_core", "langchain_ollama", "langsmith", "ollama")
