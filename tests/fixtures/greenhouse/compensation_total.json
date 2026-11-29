@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "id": 8701,
+      "title": "Software Engineer",
+      "absolute_url": "https://boards.greenhouse.io/example/jobs/8701",
+      "location": {"name": "Example City"},
+      "content": "Annual gross target total compensation: EUR 90000 to 110000. Annual gross base salary: EUR 80000.",
+      "updated_at": "2026-11-29T00:00:00Z"
+    }
+  ],
+  "meta": {"total": 1}
+}

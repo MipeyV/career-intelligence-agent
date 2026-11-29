@@ -210,6 +210,7 @@ def main() -> None:
             env=env,
         )
         assert "--template" in pay_help and "--review" in pay_help
+        assert "--compare-policy" in pay_help
         pay_smoke = (
             "from career_intelligence.compensation import compensation_template, "
             "CompensationReview, assess_compensation; "
@@ -222,6 +223,24 @@ def main() -> None:
             "assert result['employer_disclosed_total_ids'] == []"
         )
         run(str(python), "-c", pay_smoke, cwd=directory, env=env)
+        compare_smoke = (
+            "from pathlib import Path; from career_intelligence.config import load_configuration; "
+            "from career_intelligence.compensation import "
+            "compensation_template, CompensationReview; "
+            "from career_intelligence.compensation_comparison import "
+            "compare_compensation, load_comparison_policy; "
+            f"profile = load_configuration(Path({str(root / 'conf/settings.yml')!r})).profile; "
+            "revision = {'job_id': 'synthetic', 'number': 1, "
+            "'fingerprint': 'a' * 64, 'payload': {}}; "
+            "document = compensation_template(revision); "
+            "document.update(reviewed_by='synthetic-wheel-check', reviewed_on='2026-11-29'); "
+            "policy = load_comparison_policy(Path("
+            f"{str(root / 'conf/compensation-comparison.example.yml')!r})); "
+            "result = compare_compensation(revision, CompensationReview.model_validate(document), "
+            "profile, policy); assert result['summary'] == 'no_disclosed_total'; "
+            "assert result['totals'] == []"
+        )
+        run(str(python), "-c", compare_smoke, cwd=directory, env=env)
         dependency_check = (
             "import importlib.util; from importlib.metadata import distribution; "
             "assert any('langchain-ollama' in item for item in "

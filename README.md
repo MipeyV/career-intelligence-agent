@@ -4,7 +4,7 @@ A personal job monitoring and career recommendation system, designed to grow int
 
 ## Current status
 
-**Phase 1, 2.1, 2.2a–c and 2.3a–d merged; reviewed compensation provenance (2.4a) implemented.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected current opportunities only on comparable dimensions. Compensation review now separates employer disclosures, benchmarks and estimates, with exact amounts and source-backed annualization. Unknowns stay visible. Proposals support offline replay and opt-in local Ollama with sharing disabled by default; actual review is still required. Live matching quality remains unmeasured, and no model is configured by default. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
+**Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a merged; compensation-goal comparison (2.4b) implemented.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected opportunities on comparable dimensions. Compensation keeps employer disclosures, benchmarks and estimates separate, with exact amounts/source-backed annualization; explicit compatible employer totals can now be compared with configured target/fallback goals. Unknowns stay visible and comparisons do not exclude jobs or change matching. Proposals support offline replay and opt-in local Ollama with sharing disabled by default. Live matching quality remains unmeasured. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions and [ROADMAP.md](ROADMAP.md) for independently testable milestones and MVP acceptance criteria. [AGENTS.md](AGENTS.md) defines implementation rules for future contributors.
 
@@ -129,7 +129,9 @@ To compare up to 64 selected reviewed opportunities, use `jobs rank --config ...
 
 ## Reviewed compensation
 
-`jobs compensation --config ... --job-id JOB_ID --template` prepares an unreviewed source-bound document. After local review, `--review PATH` reports separate employer components, external benchmarks and estimates. Exact decimal strings preserve ranges and unknowns; recurring rates annualize only with explicit source-backed payment counts. No components are summed, no FX/tax/equity value is inferred, and no profile/filter/matching/database state changes. See [the compensation guide](docs/COMPENSATION.md) for the disposable example and remaining comparison/integration work.
+`jobs compensation --config ... --job-id JOB_ID --template` prepares an unreviewed source-bound document. After local review, `--review PATH` reports separate employer components, external benchmarks and estimates. Exact decimal strings preserve ranges and unknowns; recurring rates annualize only with explicit source-backed payment counts. No components are summed, no FX/tax/equity value is inferred, and no profile/filter/matching/database state changes. See [the compensation guide](docs/COMPENSATION.md) for the disposable example and normalization limits.
+
+Add `--compare-policy conf/compensation-comparison.example.yml` to a reviewed assessment to compare each explicit employer total with the current profile's target and fallback independently. The selected policy defines gross/net and guaranteed/variable/target compatibility; no basis or FX conversion is assumed. Base pay, benchmarks and estimates never replace an unknown total, and alternatives remain separate. See [the comparison guide](docs/COMPENSATION-COMPARISON.md); the example policy is synthetic, not a personal recommendation.
 
 ## Preview job collection
 
