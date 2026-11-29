@@ -56,6 +56,7 @@ src/career_intelligence/
         compensation/
             service.py        # separate pay origins and exact decimal normalization
             comparison.py     # explicit employer totals against configured goals
+            packages.py       # reviewed memberships, alternatives and individual bound checks
     providers/
         contracts.py          # structured request/protocol and safe provider errors
         fixture.py            # bounded local response replay
@@ -240,6 +241,8 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
 
 ## 7. Trade-offs and deployment assumptions
+
+Increment 2.4c adds a separate source-only package review bound to the full compensation review and selected revision. Packages reference one disclosed employer total and reviewed non-total members; explicit alternative groups remain disjoint and unselected. Every relationship/empty-member quote and all references are validated, including unannualized records. Individual exact-decimal checks require known identical currency, tax/guarantee basis and reference date; missing normalization/bases/bounds remain not comparable or unknown. No components or totals are summed, and no-conflict results do not prove package consistency. Existing source-pay/goal-comparison contracts and all source/profile/filter/matching state remain unchanged. The CLI exposes mutually exclusive `--packages-template`/`--packages-review` options requiring `--review`; see [the package contract](docs/COMPENSATION-PACKAGES.md).
 
 Milestone 1.6 adds an offline evaluation module and a standalone script using the existing data contracts. Synthetic annotations, the candidate profile and keyword baseline are versioned with measured output. A separate end-to-end integration test controls the HTTP transport and observation clock while exercising normal CLI entry points. Eligibility accuracy and hybrid comparison remain unevaluated until the Phase 2 components and reviewed labels exist.
 

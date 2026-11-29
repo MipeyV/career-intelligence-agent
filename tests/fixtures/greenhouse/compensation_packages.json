@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "id": 8801,
+      "title": "Software Engineer",
+      "absolute_url": "https://boards.greenhouse.io/example/jobs/8801",
+      "location": {"name": "Example City"},
+      "content": "Option A includes annual gross guaranteed total EUR 100000 and annual gross guaranteed base EUR 80000, effective 2026-11-29. Option B includes annual gross guaranteed total EUR 110000 and the same annual gross guaranteed base EUR 80000, effective 2026-11-29. Choose either Option A or Option B.",
+      "updated_at": "2026-11-29T00:00:00Z"
+    }
+  ],
+  "meta": {"total": 1}
+}

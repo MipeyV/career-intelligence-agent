@@ -119,6 +119,9 @@ errors exit 2 and storage failures exit 1. Keep private exports ignored: valid o
 contains configured goals and review notes. Quotes prove textual presence, not numeric
 interpretation or authenticated human review.
 
-Package reconciliation, automatic interpretation, authorized market/dated FX inputs
+Separately reviewed [package relationships](COMPENSATION-PACKAGES.md) now support
+explicit memberships and alternatives, without selecting or summing offers. This
+option is separate from goal comparison. Exhaustive numeric reconciliation,
+automatic interpretation, authorized market/dated FX inputs
 and real-world quality evaluation remain planned. Synthetic annotations still need
 independent review. No new dependency, migration or external service is introduced.

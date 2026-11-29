@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, field_validator, model_validator
 
 from career_intelligence.shared.dates import date_bounds, exact_date
-from career_intelligence.shared.evidence import SourceQuote
+from career_intelligence.shared.evidence import SourceQuote, source_quote_matches
 from career_intelligence.shared.hashing import canonical_hash
 from career_intelligence.shared.validation import ConfigModel, ConfigurationError
 from career_intelligence.shared.yaml import load_model
@@ -132,12 +132,7 @@ def load_compensation_review(path: Path) -> CompensationReview:
 
 
 def _validate_quote(quote, revision):
-    value = revision["payload"].get(quote.evidence.field)
-    if (
-        not isinstance(value, str)
-        or quote.evidence.end > len(value)
-        or value[quote.evidence.start : quote.evidence.end] != quote.text
-    ):
+    if not source_quote_matches(quote, revision["payload"]):
         raise ConfigurationError("Compensation review contains unsupported source evidence")
 
 

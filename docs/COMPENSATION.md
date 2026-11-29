@@ -143,7 +143,9 @@ The separately selected [goal comparison](COMPENSATION-COMPARISON.md) now compar
 compatible explicit employer totals with current target/fallback goals. Source-only
 assessment output remains unchanged when that option is absent.
 
-Automatic parsing, disclosed-package reconciliation,
+Separately reviewed [package relationships](COMPENSATION-PACKAGES.md) now link
+components to explicit totals and record alternatives, with individual bound
+checks and no summation or selected offer. Automatic parsing, exhaustive numeric reconciliation,
 authorized benchmark retrieval, dated FX and equity valuation remain planned.
 Tests use synthetic data; independent annotation review and real-world accuracy
 measurement remain pending. No new dependency or database migration is introduced.

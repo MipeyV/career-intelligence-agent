@@ -211,6 +211,7 @@ def main() -> None:
         )
         assert "--template" in pay_help and "--review" in pay_help
         assert "--compare-policy" in pay_help
+        assert "--packages-template" in pay_help and "--packages-review" in pay_help
         pay_smoke = (
             "from career_intelligence.analysis.compensation.service import compensation_template, "
             "CompensationReview, assess_compensation; "
@@ -241,6 +242,38 @@ def main() -> None:
             "assert result['totals'] == []"
         )
         run(str(python), "-c", compare_smoke, cwd=directory, env=env)
+        packages_smoke = (
+            "from career_intelligence.analysis.compensation.service import "
+            "compensation_template, CompensationReview; "
+            "from career_intelligence.analysis.compensation.packages import "
+            "package_template, PackageReview, reconcile_packages; "
+            "text = 'Synthetic total includes base.'; "
+            "revision = {'job_id': 'synthetic', 'number': 1, "
+            "'fingerprint': 'a' * 64, 'payload': {'description': text}}; "
+            "quote = {'text': text, 'evidence': {'field': 'description', "
+            "'start': 0, 'end': len(text)}}; "
+            "common = {'unit': 'money', 'currency': 'EUR', 'period': 'annual', "
+            "'tax_basis': 'gross', 'certainty': 'guaranteed', 'reference_date': '2026-11-29', "
+            "'source': quote}; "
+            "document = compensation_template(revision); "
+            "document.update(reviewed_by='synthetic-wheel-check', reviewed_on='2026-11-29', "
+            "employer_components=[{**common, 'id': 'total', 'kind': 'total_compensation', "
+            "'minimum': '100000', 'maximum': '100000'}, "
+            "{**common, 'id': 'base', 'kind': 'base_salary', "
+            "'minimum': '80000', 'maximum': '80000'}]); "
+            "compensation = CompensationReview.model_validate(document); "
+            "packages = package_template(revision, compensation); "
+            "packages.update(reviewed_by='synthetic-wheel-check', reviewed_on='2026-11-29', "
+            "packages=[{'id': 'a', 'label': 'Synthetic option', 'source': quote, "
+            "'total': {'component_id': 'total', 'source': quote}, "
+            "'members': [{'component_id': 'base', 'source': quote}]}]); "
+            "result = reconcile_packages(revision, compensation, "
+            "PackageReview.model_validate(packages)); "
+            "assert result['packages'][0]['member_checks'][0]['status'] "
+            "== 'no_proven_individual_conflict'; "
+            "assert result['compensation_assessment']['employer_disclosed_total_ids'] == ['total']"
+        )
+        run(str(python), "-c", packages_smoke, cwd=directory, env=env)
         dependency_check = (
             "import importlib.util; from importlib.metadata import distribution; "
             "assert any('langchain-ollama' in item for item in "
