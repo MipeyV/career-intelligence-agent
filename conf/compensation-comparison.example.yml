@@ -1,0 +1,6 @@
+# Synthetic comparison basis, not a personal recommendation. Select explicitly.
+# Thresholds/currency come only from the configured candidate profile.
+schema_version: 1
+policy_version: synthetic-gross-target-v1
+tax_basis: gross
+total_certainty: target

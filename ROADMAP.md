@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c and 2.3a–d were merged through PRs #1-#16, with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4a adds reviewed compensation origins and source-backed normalization, without dependencies, migrations or model calls.
+Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c, 2.3a–d and 2.4a were merged through PRs #1-#17, with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4b adds explicit compatible-total goal comparison, without dependencies, migrations or model calls.
 
 ## Branches, reviews and CI/CD
 
@@ -253,9 +253,17 @@ Isolated Decimal arithmetic normalizes known monetary employer amounts only when
 
 Local verification on 2026-11-29 passed 716 offline tests with the extra and 672 base tests (two optional provider modules intentionally skipped), Ruff lint/format, source/wheel builds and isolated base/extra wheel checks on Windows/Python 3.12.14. The 59 added cases cover source-backed payment counts, exact decimal arithmetic independent of ambient context, open/zero bounds, one-time/equity/percentage unknowns, separate provenance, bounds/IDs, unsupported and stale evidence, safe loading, historical selection and unchanged database/profile bytes. The original 16-case synthetic benchmark completed and backup/restore integration tests passed. Documentation UTF-8, links, fences and the runnable example's exact quote spans/calculation were verified. Hosted Windows/Ubuntu CI is checked on the increment PR. No model or external-source call occurred; independent annotation review and real-world compensation accuracy remain pending.
 
+### 2.4b: compare explicit employer totals with configured goals
+
+Implemented on `feat/phase-2-4-compensation-comparison`: `jobs compensation --review ... --compare-policy ...` recalculates the source assessment and compares each explicit employer total separately with current profile target/fallback goals. An explicitly selected versioned policy declares tax basis and total certainty; null/mismatched basis, currency or annualization remains not comparable. Known interval bounds yield meets/below/overlaps, insufficient open bounds remain uncertain, and missing thresholds stay unknown. Existing numeric profile goals are converted through their validated decimal-string representation; no extra precision is invented.
+
+Base pay, benchmarks and estimates cannot replace a missing total. Multiple totals remain separate and require review, with no favorable choice, package aggregation or global decision. Comparisons bind current full profile/policy hashes and preserve the nested source-only assessment unchanged. No profile schema/hash migration, model, dependency, external source, automatic exclusion or matching/ranking update is introduced. Installed-wheel validation exercises the option in both base/extra variants. See [docs/COMPENSATION-COMPARISON.md](docs/COMPENSATION-COMPARISON.md).
+
+Local verification on 2026-11-29 passed 755 offline tests with the extra and 711 base tests (two optional provider modules intentionally skipped), Ruff lint/format, source/wheel builds and isolated base/extra wheel checks on Windows/Python 3.12.14. The 39 added cases cover independent target/fallback outcomes, inclusive/open bounds, unknown/mismatched bases/currencies/counts, alternative totals, context/base exclusion, decimal precision, profile/policy binding, safe loading and unchanged database/profile/review bytes. The original synthetic benchmark completed and backup/restore integration tests passed. Documentation UTF-8, links, fences and the runnable comparison example's exact evidence/results were verified. Hosted Windows/Ubuntu CI is checked on the increment PR. No live model or source call occurred; semantic/numeric interpretation and annotation provenance still require human review.
+
 ### Remaining 2.4 work (planned)
 
-Automatic interpretation, employer package/alternative reconciliation, candidate-target comparison and optional authorized benchmark/dated FX integration remain planned. Numeric interpretation and external authority still need human verification; exact quotes prove textual presence rather than correctness. There is no inferred equity valuation, tax conversion, market recommendation or measured real-world compensation accuracy. No paid/external service is implicitly selected.
+Automatic interpretation, employer package/alternative reconciliation and optional authorized benchmark/dated FX integration remain planned. Numeric interpretation and external authority still need human verification; exact quotes prove textual presence rather than correctness. There is no inferred equity valuation, tax conversion, market recommendation or measured real-world compensation accuracy. No paid/external service is implicitly selected.
 
 ## Phase 3: conditional LangGraph workflow and preparation
 

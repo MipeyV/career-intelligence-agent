@@ -15,6 +15,7 @@ from career_intelligence.compensation import (
     compensation_template,
     load_compensation_review,
 )
+from career_intelligence.compensation_comparison import compare_compensation, load_comparison_policy
 from career_intelligence.config import ConfigurationError, load_configuration
 from career_intelligence.eligibility import (
     _exact_date,
@@ -136,6 +137,9 @@ def main(argv: list[str] | None = None) -> int:
     pay_mode = pay_parser.add_mutually_exclusive_group(required=True)
     pay_mode.add_argument("--template", action="store_true")
     pay_mode.add_argument("--review", type=Path)
+    pay_parser.add_argument(
+        "--compare-policy", type=Path, help="Compare explicit employer totals with profile goals"
+    )
     changes_parser = commands.add_parser("changes", help="Inspect durable change events")
     changes_commands = changes_parser.add_subparsers(dest="changes_command", required=True)
     changes_list = changes_commands.add_parser("list", help="List change events as JSON")
@@ -157,6 +161,13 @@ def main(argv: list[str] | None = None) -> int:
     restore_parser.add_argument("--backup", type=Path, required=True)
     restore_parser.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args(argv)
+    if (
+        args.command == "jobs"
+        and args.jobs_command == "compensation"
+        and args.compare_policy is not None
+        and args.template
+    ):
+        pay_parser.error("--compare-policy requires --review")
     if (
         args.command == "jobs"
         and args.jobs_command == "rank"
@@ -186,11 +197,20 @@ def main(argv: list[str] | None = None) -> int:
             revision = get_revision(
                 loaded.settings.database_path, args.job_id, number=args.revision
             )
-            result = (
-                compensation_template(revision)
-                if args.template
-                else assess_compensation(revision, load_compensation_review(args.review))
-            )
+            if args.template:
+                result = compensation_template(revision)
+            else:
+                review = load_compensation_review(args.review)
+                result = (
+                    compare_compensation(
+                        revision,
+                        review,
+                        loaded.profile,
+                        load_comparison_policy(args.compare_policy),
+                    )
+                    if args.compare_policy is not None
+                    else assess_compensation(revision, review)
+                )
             print(json.dumps(result))
             return 0
         if args.command == "jobs" and args.jobs_command == "rank":

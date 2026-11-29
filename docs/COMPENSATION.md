@@ -139,7 +139,11 @@ stale review/configuration exits 2 and storage failures exit 1. Errors are redac
 valid exports can contain private notes and should remain ignored. Source facts,
 profiles, filtering, matching, ranking and application state are unchanged.
 
-Automatic parsing, disclosed-package reconciliation, candidate-target comparison,
+The separately selected [goal comparison](COMPENSATION-COMPARISON.md) now compares
+compatible explicit employer totals with current target/fallback goals. Source-only
+assessment output remains unchanged when that option is absent.
+
+Automatic parsing, disclosed-package reconciliation,
 authorized benchmark retrieval, dated FX and equity valuation remain planned.
 Tests use synthetic data; independent annotation review and real-world accuracy
 measurement remain pending. No new dependency or database migration is introduced.
