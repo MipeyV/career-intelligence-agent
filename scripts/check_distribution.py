@@ -199,6 +199,29 @@ def main() -> None:
             "assert len(result['unranked']) == 1"
         )
         run(str(python), "-c", ranking_smoke, cwd=directory, env=env)
+        pay_help = run(
+            str(python),
+            "-c",
+            entry_point_script,
+            "jobs",
+            "compensation",
+            "--help",
+            cwd=directory,
+            env=env,
+        )
+        assert "--template" in pay_help and "--review" in pay_help
+        pay_smoke = (
+            "from career_intelligence.compensation import compensation_template, "
+            "CompensationReview, assess_compensation; "
+            "revision = {'job_id': 'synthetic', 'number': 1, "
+            "'fingerprint': 'a' * 64, 'payload': {}}; "
+            "document = compensation_template(revision); "
+            "document.update(reviewed_by='synthetic-wheel-check', reviewed_on='2026-11-29'); "
+            "result = assess_compensation(revision, CompensationReview.model_validate(document)); "
+            "assert result['employer_components'] is None and result['benchmarks'] is None; "
+            "assert result['employer_disclosed_total_ids'] == []"
+        )
+        run(str(python), "-c", pay_smoke, cwd=directory, env=env)
         dependency_check = (
             "import importlib.util; from importlib.metadata import distribution; "
             "assert any('langchain-ollama' in item for item in "

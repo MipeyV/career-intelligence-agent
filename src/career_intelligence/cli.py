@@ -10,6 +10,11 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from career_intelligence import __version__
 from career_intelligence.backup import copy_database
+from career_intelligence.compensation import (
+    assess_compensation,
+    compensation_template,
+    load_compensation_review,
+)
 from career_intelligence.config import ConfigurationError, load_configuration
 from career_intelligence.eligibility import (
     _exact_date,
@@ -122,6 +127,15 @@ def main(argv: list[str] | None = None) -> int:
     ranking_parser.add_argument("--config", type=Path, required=True)
     ranking_parser.add_argument("--policy", type=Path, required=True)
     ranking_parser.add_argument("--review", type=Path, action="append", required=True)
+    pay_parser = jobs_commands.add_parser(
+        "compensation", help="Normalize reviewed compensation with separate provenance"
+    )
+    pay_parser.add_argument("--config", type=Path, required=True)
+    pay_parser.add_argument("--job-id", required=True)
+    pay_parser.add_argument("--revision", type=int)
+    pay_mode = pay_parser.add_mutually_exclusive_group(required=True)
+    pay_mode.add_argument("--template", action="store_true")
+    pay_mode.add_argument("--review", type=Path)
     changes_parser = commands.add_parser("changes", help="Inspect durable change events")
     changes_commands = changes_parser.add_subparsers(dest="changes_command", required=True)
     changes_list = changes_commands.add_parser("list", help="List change events as JSON")
@@ -168,6 +182,17 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"event": "database_restored", **restored}))
             return 0
         loaded = load_configuration(args.config)
+        if args.command == "jobs" and args.jobs_command == "compensation":
+            revision = get_revision(
+                loaded.settings.database_path, args.job_id, number=args.revision
+            )
+            result = (
+                compensation_template(revision)
+                if args.template
+                else assess_compensation(revision, load_compensation_review(args.review))
+            )
+            print(json.dumps(result))
+            return 0
         if args.command == "jobs" and args.jobs_command == "rank":
             policy = load_policy(args.policy)
             reviews = []

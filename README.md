@@ -4,7 +4,7 @@ A personal job monitoring and career recommendation system, designed to grow int
 
 ## Current status
 
-**Phase 1, 2.1, 2.2a–c and 2.3a–c merged; reviewed opportunity ranking (2.3d) implemented.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching aggregates nine locally reviewed dimensions with explicit weights, confidence and coverage gates; selected current reviews can now be ranked within comparable dimension groups. Unknown and insufficiently covered opportunities stay visible, while invalid/stale reviews are reported separately. Proposals support offline replay and opt-in local Ollama with field-level sharing disabled by default; actual local review is still required. Live matching quality remains unmeasured, and no model is configured by default. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
+**Phase 1, 2.1, 2.2a–c and 2.3a–d merged; reviewed compensation provenance (2.4a) implemented.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected current opportunities only on comparable dimensions. Compensation review now separates employer disclosures, benchmarks and estimates, with exact amounts and source-backed annualization. Unknowns stay visible. Proposals support offline replay and opt-in local Ollama with sharing disabled by default; actual review is still required. Live matching quality remains unmeasured, and no model is configured by default. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions and [ROADMAP.md](ROADMAP.md) for independently testable milestones and MVP acceptance criteria. [AGENTS.md](AGENTS.md) defines implementation rules for future contributors.
 
@@ -126,6 +126,10 @@ For the response contract, `jobs match --response-fixture tests/fixtures/matchin
 `jobs match --ollama` additionally requires configured Ollama plus explicit `matching_local.share_profile: true` and a list of scalar profile fields. It sends only that selection to the validated loopback provider and rejects references to unshared fields. The shipped settings share nothing. See [the local matching guide](docs/LOCAL-MATCHING.md) before enabling it; tests/CI use mock transport, with no real matching inference or private-profile transmission performed for this milestone.
 
 To compare up to 64 selected reviewed opportunities, use `jobs rank --config ... --policy ... --review first.local.yml --review second.local.yml`. Scores are recomputed against current revisions, profile and policy. Only identical included dimension sets share a ranking; insufficient coverage stays unranked and stale/invalid inputs are isolated. This command calls no model and changes no state. See [the ranking guide](docs/RANKING.md) for comparison groups, ties and partial-result exit codes.
+
+## Reviewed compensation
+
+`jobs compensation --config ... --job-id JOB_ID --template` prepares an unreviewed source-bound document. After local review, `--review PATH` reports separate employer components, external benchmarks and estimates. Exact decimal strings preserve ranges and unknowns; recurring rates annualize only with explicit source-backed payment counts. No components are summed, no FX/tax/equity value is inferred, and no profile/filter/matching/database state changes. See [the compensation guide](docs/COMPENSATION.md) for the disposable example and remaining comparison/integration work.
 
 ## Preview job collection
 

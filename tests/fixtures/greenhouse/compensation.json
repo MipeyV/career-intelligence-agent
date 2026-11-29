@@ -1,0 +1,13 @@
+{
+  "jobs": [
+    {
+      "id": 8601,
+      "title": "Software Engineer",
+      "absolute_url": "https://boards.greenhouse.io/example/jobs/8601",
+      "location": {"name": "Example City"},
+      "content": "Gross base salary: EUR 5000.50 to 6000.75 per month, paid 13 times per year. Signing bonus: EUR 3000 one time. Equity: 100 shares; vesting is unspecified.",
+      "updated_at": "2026-11-29T00:00:00Z"
+    }
+  ],
+  "meta": {"total": 1}
+}
