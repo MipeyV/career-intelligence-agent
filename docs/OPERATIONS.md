@@ -11,7 +11,9 @@ uv run --locked --offline career-intelligence config validate --config conf/sett
 
 The committed profile is synthetic. Copy it to `conf/profile.local.yml`, edit your verified facts, and reference it from an ignored `conf/settings.local.yml`. Make a `conf/companies.local.yml` copy for reviewed source enablement. Relative profile, watchlist and database paths resolve against the settings directory.
 
-The default database path is `data/career-intelligence.sqlite3`. Keep runtime files, backups and private profiles under ignored paths. The current schema version is 3. Persistent collection and refiltering upgrade supported older versions under the writer lock.
+The default database path is `data/career-intelligence.sqlite3`. Keep runtime files, backups and private profiles under ignored paths. The current schema version is 4, adding a separate derived extraction cache. Persistent collection, refiltering and explicit cache saves upgrade supported older versions under the writer lock. Source queries and uncached extraction still read schema 3 without migration. Cache-only writes do not recover interrupted collection runs; the normal collection/refilter writer retains that behavior.
+
+Extraction cache use is explicit through `--cache`; see [the cache guide](EXTRACTION-CACHE.md). Hits revalidate without a model attempt, failed refresh preserves the old response, and rejected/unavailable cache entries do not trigger automatic inference. A cache write failure retains the valid extraction and emits a diagnostic. Backup/restore includes these potentially private derived responses. No automatic expiry/pruning or total cache-size cap is implemented yet.
 
 ## Disposable offline demonstration
 

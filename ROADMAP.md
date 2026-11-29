@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c, 2.3a–d and 2.4a–b were merged through PRs #1-#18, with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4b adds explicit compatible-total goal comparison, without dependencies, migrations or model calls.
+Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c, 2.3a–d and 2.4a–c were merged through PRs #1-#20 (including package-layout maintenance), with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4b adds explicit compatible-total goal comparison, without dependencies, migrations or model calls.
 
 ## Branches, reviews and CI/CD
 
@@ -276,6 +276,18 @@ Local verification on 2026-11-29 passed 827 offline tests with the extra and 783
 ### Remaining 2.4 work (planned)
 
 Automatic interpretation, exhaustive numeric package reconciliation and optional authorized benchmark/dated FX integration remain planned. Numeric interpretation and external authority still need human verification; exact quotes prove textual presence rather than correctness. There is no inferred equity valuation, tax conversion, market recommendation or measured real-world compensation accuracy. No paid/external service is implicitly selected.
+
+### 2.5a: opt-in source-only extraction cache
+
+Implemented on `feat/phase-2-5-extraction-cache`: `jobs extract --cache` wraps the existing validator in a small application workflow and persists successful grounded responses in a separate SQLite table. Schema 4 adds a unique request key and job-revision foreign key; source reads and uncached extraction remain read-only on schema 3. Cache-only migrations/writes preserve collection state. Every hit is revalidated against exact source spans; corrupt/invalid records fail closed without provider fallback. Explicit refresh replaces a derived entry only after a new success. No lock spans inference: concurrent misses may both execute, with the first committed success retained by default.
+
+Keys bind full request/result schemas, prompt version, source revision/fingerprint, all extraction limits, runtime/provider settings and bounded fixture bytes or a declared local model digest. Ollama cache selection requires an explicit digest declaration; it is not independently verified and hits perform no model preflight. Inputs are snapshotted across awaits. Cached mode emits a versioned envelope with current-invocation attempt counts; uncached output remains unchanged. Write failures retain successful extraction with a diagnostic. No profile analysis, reviewed decision, global budget, actual model usage/cost, pruning, dependency or service is introduced. See [docs/EXTRACTION-CACHE.md](docs/EXTRACTION-CACHE.md).
+
+Local verification on 2026-11-29 passed 879 offline tests with the approved extra and 835 base tests (two optional provider modules intentionally skipped), Ruff lint/format, source/wheel builds and isolated base/extra wheel cache execution on Windows/Python 3.12.14. The 51 new cache cases cover context/model/fixture invalidation, snapshot stability, corruption and missing-schema refusal, concurrent first-success behavior, failed refresh retention, cancellation, legacy read-only access, migration rollback, source-state preservation, real A-B-A revisions, backup/restore and CLI diagnostics. One additional boundary case protects application-workflow imports. The unchanged 16-case synthetic evaluator completed with zero replay-created events and equal restored records; backup/restore integration tests passed. Documentation UTF-8, relative links and fences passed. Hosted Windows/Ubuntu base/extra CI checks the PR. No live inference/source call, model download or private-profile transmission occurred; model quality and independent annotation review remain pending.
+
+### Remaining 2.5 work (planned)
+
+Persistent cross-call/run model budgets, actual token/cost usage with price provenance, bounded retention and versioned caching of private-profile proposals remain planned. No token estimate is reported as actual usage, and local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
 
 ## Phase 3: conditional LangGraph workflow and preparation
 

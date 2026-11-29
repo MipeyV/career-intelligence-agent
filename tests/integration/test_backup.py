@@ -44,7 +44,7 @@ def test_backup_restore_preserves_jobs_events_and_decisions(config_files, reposi
         )
         == 0
     )
-    assert json.loads(capsys.readouterr().out)["schema_version"] == 3
+    assert json.loads(capsys.readouterr().out)["schema_version"] == 4
     assert list_jobs(database) == list_jobs(restored)
     assert list_changes(database) == list_changes(restored)
     with sqlite3.connect(database) as original, sqlite3.connect(restored) as recovered:
