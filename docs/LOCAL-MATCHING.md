@@ -109,6 +109,8 @@ until actual local review. Declared confidence remains uncalibrated.
 
 Validation for this milestone uses synthetic profiles and the real pinned SDK with
 mock HTTP transport, without a live daemon or model. Live hardware/context/quality
-validation, independent annotation review, cross-offer ranking, persistent caching
+validation, independent annotation review, persistent caching
 and run-wide token/cost accounting remain pending. No matching-model quality claim
 follows from offline transport success.
+[Reviewed ranking](RANKING.md) separately compares selected approved assessments;
+it never calls this local inference path or approves generated proposals.

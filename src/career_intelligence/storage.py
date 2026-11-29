@@ -843,6 +843,33 @@ def list_jobs(
         engine.dispose()
 
 
+def get_latest_revisions(path: Path, job_ids: set[str]) -> dict[str, dict]:
+    """Select a bounded batch of current immutable revisions in one read-only query."""
+    if len(job_ids) > 128:
+        raise StorageError("At most 128 job identities can be selected together")
+    if not job_ids:
+        return {}
+    if not path.is_file():
+        raise StorageError("Database does not exist. Run collect with --persist first")
+    engine = _engine(path.resolve(), readonly=True)
+    try:
+        with engine.connect() as connection:
+            _check_schema(connection)
+            statement = (
+                select(
+                    revisions.c.job_id,
+                    revisions.c.number,
+                    revisions.c.fingerprint,
+                    revisions.c.payload,
+                )
+                .join(jobs, jobs.c.id == revisions.c.job_id)
+                .where(jobs.c.id.in_(sorted(job_ids)), revisions.c.number == jobs.c.revision)
+            )
+            return {row["job_id"]: dict(row) for row in connection.execute(statement).mappings()}
+    finally:
+        engine.dispose()
+
+
 def get_revision(path: Path, job_id: str, *, number: int | None = None) -> dict:
     """Read a specific immutable revision, or select the current one in one query."""
     if number is not None and number < 1:

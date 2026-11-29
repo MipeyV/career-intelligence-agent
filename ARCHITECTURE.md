@@ -1,6 +1,6 @@
 # Architecture proposal
 
-Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c and 2.3a/b are merged; 2.3c adds explicitly gated local matching. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
+Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c and 2.3a–c are merged; 2.3d adds comparison of selected current reviewed opportunities. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
 
 ## 1. Design and scope
 
@@ -35,7 +35,8 @@ src/career_intelligence/
     config.py                 # safe YAML loading and validation
     eligibility.py            # implemented reviewed eligibility service
     matching.py               # implemented reviewed dimension contract and aggregation
-    matching_proposals.py     # unreviewed proposal validation; local response replay only
+    matching_proposals.py     # unreviewed proposals; replay or explicitly enabled local Ollama
+    ranking.py                # current reviewed assessments grouped on comparable dimensions
     schemas/                  # posting, snapshot, event, profile contracts
     connectors/               # protocol, HTTP policy, Greenhouse adapter
     processing/               # normalization, identity, changes, filters
@@ -194,7 +195,11 @@ Implemented in 2.3c: `jobs match --ollama` requires an explicitly configured loc
 
 Proposal envelope version 2 records the configured model tag, selected paths, provider attempts and a hash of model/sharing/budget settings. Prompt v2 describes the projected fields; response schema and reviewed scoring stay at version 1. Input hashing covers the request contract; provider options are bound separately. No score or approved review is generated automatically. Base wheel checks verify the disabled-sharing gate without importing the optional SDK, while extra tests use the real pinned implementation with synthetic profiles and mock HTTP. No live matching call or private-profile transmission was performed for this increment. See [the local matching guide](docs/LOCAL-MATCHING.md).
 
-Independently validated automatic semantic assessment, multi-job ranking and measured matching quality remain planned. Fixture/mock transport success establishes structural/textual compatibility only. Scores measure configured fit, not hiring probability. Eligibility and deadlines remain separate and may later change recommendation priority independently of fit.
+Implemented in 2.3d: `ranking.py` is a deterministic service over selected typed reviews and current source revisions. `jobs rank` loads at most 64 bounded review files, and storage selects the latest revisions together in one read-only query (unknown jobs are omitted). Each valid review is reassessed through the existing matching service, with the same profile/policy/revision binding and evidence validation. All documents for duplicated job IDs are rejected; stale, malformed or unsupported inputs produce safe indexed issues while valid inputs remain usable. No state, dependency or schema migration changes.
+
+Scored assessments are compared only when their positive-weight/sufficient-confidence included dimension sets match exactly. There is no global rank across groups. Valid insufficient-coverage assessments stay visible without a rank. Published six-decimal scores sort descending, with competition ties and job-ID display order; hidden precision or reviewer confidence does not break ties. Coverage gating still occurs before rounding in matching. A versioned ranking hash covers reports, indices and provenance. Source availability, eligibility and application state remain separate. See [the ranking contract](docs/RANKING.md).
+
+Independently validated automatic semantic assessment and measured matching quality remain planned. Fixture/mock transport success establishes structural/textual compatibility only. Scores measure configured fit, not hiring probability. Eligibility and deadlines may later change recommendation priority independently of fit.
 
 Separate employer-disclosed base, bonus, equity, signing bonus, and total compensation; external benchmarks and estimates carry their own provenance, date, currency, confidence, and annualization assumptions. No invented salary or silent substitution of a benchmark for employer pay.
 

@@ -109,6 +109,7 @@ Ollama mode has its own explicit sharing checks. Discovery and reviewed scoring 
 after proposal failure. SQLite, profiles and policies are read-only during replay.
 
 Live model-quality validation, independently reviewed automatic dimension analysis,
-cross-offer ranking, compensation provenance
+compensation provenance
 and persistent analysis budgets remain planned. Base and optional-extra CI use only
 offline fixtures and installed-wheel checks, with no live inference.
+See [reviewed ranking](RANKING.md) to compare locally approved assessments afterward.
