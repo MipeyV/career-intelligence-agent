@@ -41,6 +41,7 @@ from career_intelligence.analysis.matching.service import (
     load_policy,
     matching_template,
 )
+from career_intelligence.cli.cache import add_cache_commands, run_cache_command
 from career_intelligence.cli.presentation import change_table, job_table
 from career_intelligence.collection.service import preview
 from career_intelligence.config import load_configuration
@@ -95,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    add_cache_commands(commands)
     budget_parser = commands.add_parser("budget", help="Inspect configured inference reservations")
     budget_commands = budget_parser.add_subparsers(dest="budget_command", required=True)
     budget_show = budget_commands.add_parser("show", help="Read budget caps and reserved usage")
@@ -261,6 +263,9 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"event": "database_restored", **restored}))
             return 0
         loaded = load_configuration(args.config)
+        if args.command == "cache":
+            print(run_cache_command(args, loaded.settings.database_path).model_dump_json())
+            return 0
         if args.command == "budget":
             if loaded.settings.inference_budget is None:
                 raise ConfigurationError(

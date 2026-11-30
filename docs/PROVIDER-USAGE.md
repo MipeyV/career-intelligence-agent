@@ -131,4 +131,5 @@ Validation uses public synthetic data, mocked HTTP and the pinned optional clien
 No live inference, private-profile transmission, model download, paid service,
 price lookup or independent hardware/tokenizer measurement was performed. Usage
 provenance does not validate semantic extraction/matching quality. Actual pricing,
-retention and private-profile analysis caching remain separate planned work.
+budget-ledger retention and private-profile analysis caching remain separate planned work.
+Explicit [extraction-cache pruning](CACHE-RETENTION.md) never deletes these observations or charges.

@@ -36,6 +36,7 @@ src/career_intelligence/
     cli/
         __init__.py           # stable career_intelligence.cli:main entry point
         app.py                # argparse commands and orchestration
+        cache.py              # explicit cache-retention argument/result composition
         presentation.py       # terminal tables
     collection/
         models.py             # posting/snapshot contracts and connector protocol
@@ -46,6 +47,7 @@ src/career_intelligence/
         sqlite.py             # identity, revisions, lifecycle, queries and filter persistence
         backup.py             # verified SQLite backup/restore
         extraction_cache.py   # bounded transactional derived-response cache
+        cache_retention.py    # explicit keyset batches; preview or atomic deletion
         inference_budget.py   # transactional shared reservations and read-only usage
         provider_usage.py     # bounded scalar observations and SQL aggregation
     analysis/
@@ -68,6 +70,7 @@ src/career_intelligence/
         usage.py              # strict raw Ollama telemetry decoding; no SDK import
     shared/
         analysis_cache.py     # versioned source-only extraction cache identity
+        cache_retention.py    # strict cutoff, batch and retention-report contracts
         inference_budget.py   # reservations, coverage and versioned budget reports
         provider_usage.py     # strict nullable provider-reported counter contract
         validation.py         # strict Pydantic bases and safe configuration errors
@@ -252,6 +255,17 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
 
 ## 7. Trade-offs and deployment assumptions
+
+Increment 2.5d adds explicit derived-cache retention with a separate CLI module,
+shared request/report contracts and a small persistence service. Default preview
+uses a read-only transaction. Apply mode uses the existing writer lock and one
+transaction for current selection, validation and deletion, without `Store`
+recovery/migration. Keyset pagination scans at most 1,000 entries plus lookahead;
+only bounded keys and timestamps are fetched. Full source records, collection
+state, quota reservations and telemetry are untouched. Errors roll back the batch,
+and pruning never invokes inference or refunds quota. No scheduled cleanup,
+physical-erasure promise, new schema/index/dependency or ledger pruning is added.
+See [the retention contract](docs/CACHE-RETENTION.md).
 
 Increment 2.5c adds a typed `ProviderResponse(text, usage)` metadata channel while
 retaining plain-string fixture/mock providers. The Ollama adapter captures bounded
