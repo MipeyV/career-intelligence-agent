@@ -6,6 +6,7 @@ import pytest
 from career_intelligence.collection.models import CollectionPreview, CollectionSnapshot, Posting
 from career_intelligence.config import ReconciliationPolicy
 from career_intelligence.persistence.sqlite import (
+    INFERENCE_TABLES,
     LIFECYCLE_TABLES,
     StorageError,
     Store,
@@ -179,7 +180,9 @@ def test_migrate_version_one_preserves_jobs(tmp_path):
     with Store(path) as store:
         store.ingest(poll())
         with store.engine.begin() as connection:
-            for table in reversed((*LIFECYCLE_TABLES, filter_decisions, extraction_cache)):
+            for table in reversed(
+                (*LIFECYCLE_TABLES, filter_decisions, extraction_cache, *INFERENCE_TABLES)
+            ):
                 table.drop(connection)
             connection.execute(schema.update().values(version=1))
     with Store(path):
@@ -187,7 +190,7 @@ def test_migrate_version_one_preserves_jobs(tmp_path):
     assert len(list_jobs(path)) == 3
     assert list_changes(path) == []
     with sqlite3.connect(path) as connection:
-        assert connection.execute("SELECT version FROM schema_version").fetchone() == (4,)
+        assert connection.execute("SELECT version FROM schema_version").fetchone() == (5,)
 
 
 def test_source_failure_rolls_back_events_and_presence(tmp_path, monkeypatch):

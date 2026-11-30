@@ -13,6 +13,8 @@ from pydantic import Field, ValidationError, model_validator
 
 from career_intelligence.config import ExtractionLimits
 from career_intelligence.providers.contracts import (
+    BudgetExhaustedError,
+    BudgetUnavailableError,
     InvalidProviderOutputError,
     OutputLimitError,
     ProviderNotInstalledError,
@@ -109,6 +111,8 @@ class ExtractionResult(StructuredModel):
         "provider_not_installed",
         "invalid_output",
         "ungrounded_evidence",
+        "budget_exhausted",
+        "budget_unavailable",
     ]
     extraction: JobExtraction | None = None
 
@@ -160,6 +164,10 @@ async def extract_revision(
         response = await asyncio.wait_for(
             provider.generate(request), timeout=limits.timeout_seconds
         )
+    except BudgetExhaustedError:
+        return outcome("budget_exhausted", attempts=0)
+    except BudgetUnavailableError:
+        return outcome("budget_unavailable", attempts=0)
     except OutputLimitError:
         return outcome("output_limit")
     except ProviderNotInstalledError:

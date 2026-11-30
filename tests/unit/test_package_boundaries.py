@@ -46,7 +46,7 @@ def test_internal_imports_respect_responsibilities(layer, allowed):
         destinations = allowed
         if module == PROPOSALS:
             # This orchestration explicitly selects fixture/local inference adapters.
-            destinations += ("providers.fixture", "providers.ollama")
+            destinations += ("providers.fixture", "providers.ollama", "providers.budgeted")
         for dependency in imports(path):
             if dependency.startswith("career_intelligence."):
                 internal = dependency.removeprefix("career_intelligence.")

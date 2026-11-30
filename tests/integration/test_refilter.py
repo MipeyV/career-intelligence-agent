@@ -7,6 +7,7 @@ from career_intelligence.analysis.filtering import configuration_hash
 from career_intelligence.cli import main
 from career_intelligence.config import load_configuration
 from career_intelligence.persistence.sqlite import (
+    INFERENCE_TABLES,
     StorageError,
     Store,
     extraction_cache,
@@ -71,12 +72,14 @@ def test_migrate_schema_two(config_files):
     db = load_configuration(settings).settings.database_path
     with Store(db) as store:
         with store.engine.begin() as connection:
+            for table in reversed(INFERENCE_TABLES):
+                table.drop(connection)
             extraction_cache.drop(connection)
             filter_decisions.drop(connection)
             connection.execute(schema.update().values(version=2))
     with Store(db) as store:
         with store.engine.connect() as connection:
-            assert connection.scalar(select(schema.c.version)) == 4
+            assert connection.scalar(select(schema.c.version)) == 5
             assert connection.scalar(select(func.count()).select_from(filter_decisions)) == 0
 
 

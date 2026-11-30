@@ -119,6 +119,51 @@ def main() -> None:
             "assert second.result.extraction == first.result.extraction"
         )
         run(str(python), "-c", cache_smoke, cwd=directory, env=env)
+        budget_help = run(
+            str(python),
+            "-c",
+            entry_point_script,
+            "budget",
+            "show",
+            "--help",
+            cwd=directory,
+            env=env,
+        )
+        assert "--config" in budget_help
+        budget_smoke = """
+import asyncio
+from pathlib import Path
+from career_intelligence.config import InferenceBudgetPolicy
+from career_intelligence.persistence.sqlite import Store
+from career_intelligence.persistence.inference_budget import read_budget
+from career_intelligence.providers.budgeted import BudgetedProvider
+from career_intelligence.providers.contracts import BudgetExhaustedError, ProviderRequest
+from career_intelligence.workflows.budgets import PersistentBudgetGate
+path = Path('budget-smoke.sqlite3')
+with Store(path):
+    pass
+policy = InferenceBudgetPolicy(schema_version=1, window_id='synthetic-wheel',
+    max_calls=1, max_reserved_output_tokens=64)
+class SyntheticProvider:
+    async def generate(self, request):
+        return '{}'
+async def check():
+    first = PersistentBudgetGate(path, policy, 'extraction')
+    assert await BudgetedProvider(SyntheticProvider(), first).generate(
+        ProviderRequest('public', 'synthetic', '{}', 64)) == '{}'
+    assert first.report.state == 'returned' and first.report.actual_cost is None
+    second = PersistentBudgetGate(path, policy, 'matching')
+    try:
+        await BudgetedProvider(SyntheticProvider(), second).generate(
+            ProviderRequest('public', 'synthetic', '{}', 64))
+    except BudgetExhaustedError:
+        pass
+    else:
+        raise AssertionError('Exhausted shared budget allowed another attempt')
+    assert read_budget(path, policy).calls_reserved == 1
+asyncio.run(check())
+"""
+        run(str(python), "-c", budget_smoke, cwd=directory, env=env)
         eligibility_help = run(
             str(python),
             "-c",

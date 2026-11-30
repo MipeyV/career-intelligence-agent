@@ -325,6 +325,13 @@ class MatchingProposalLimits(ExtractionLimits):
     """Independent bounds for local matching-response replay and its input contract."""
 
 
+class InferenceBudgetPolicy(ConfigModel):
+    schema_version: Literal[1]
+    window_id: Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=64)]
+    max_calls: Annotated[int, Field(ge=0, le=1_000_000)]
+    max_reserved_output_tokens: Annotated[int, Field(ge=0, le=1_000_000_000_000)]
+
+
 class MatchingLocalSettings(ConfigModel):
     share_profile: bool = False
     profile_fields: Annotated[list[ProfileFieldReference], Field(max_length=128)] = Field(
@@ -397,6 +404,7 @@ class Settings(ConfigModel):
     matching_proposals: MatchingProposalLimits = Field(default_factory=MatchingProposalLimits)
     matching_local: MatchingLocalSettings = Field(default_factory=MatchingLocalSettings)
     ollama: OllamaSettings | None = None
+    inference_budget: InferenceBudgetPolicy | None = None
 
     @field_validator("profile_file", "companies_file", "database_path", mode="before")
     @classmethod

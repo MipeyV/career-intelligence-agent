@@ -8,7 +8,9 @@ model quality. Extraction still cannot modify source facts or candidate profiles
 
 Only source-only extraction is supported in this increment. Matching proposals,
 reviewed assessments, rankings and compensation are not cached. Per-request limits
-remain enforced; global call/token budgets and cost accounting are planned separately.
+remain enforced; configured [inference reservations](INFERENCE-BUDGETS.md) now bound
+shared attempt slots and requested output ceilings. Actual token/cost accounting
+remains planned.
 
 ## Disposable offline example
 
@@ -37,8 +39,10 @@ uv run --locked --offline career-intelligence jobs extract --config conf/cache-d
 The first successful invocation reports `cache_status: stored`; repeat it to get
 `hit`. The cached mode emits a version-1 envelope with `cache_key`, the declared
 `model_revision` (null for fixtures), `cache_status` and the normal extraction
-`result`. Without `--cache`, the existing top-level extraction output remains
-unchanged and the command does not write to SQLite.
+`result`. Without `--cache` and without a configured inference budget, the existing
+top-level extraction output remains unchanged and the command does not write to SQLite.
+Configured Ollama budgets add an outer budget envelope and persist reservations
+only on misses/refreshes, never on hits. See [the budget guide](INFERENCE-BUDGETS.md).
 
 `result.provider_attempts` counts attempts in this invocation: one for a miss or
 explicit refresh, zero for a hit, input-limit rejection or cache failure before
@@ -111,9 +115,11 @@ stored only after successful validation; raw failed responses and provider diagn
 are not retained. Keep runtime databases/backups ignored and private. There is no
 encryption, automatic expiry, pruning or total database-size cap in this increment.
 
-Version-3 databases stay readable by source queries and uncached extraction, without
-an implicit write. A cache save or normal collection writer performs the additive
-3-to-4 migration. Version-1/2 databases still require their normal writer migration.
+Version-3/4 databases stay readable by source queries and unbudgeted uncached
+extraction without an implicit write. The current schema is 5, adding separate budget
+tables after the schema-4 cache table. A cache save, eligible budget reservation or
+normal collection writer migrates additively. Version-1/2 databases still require
+their normal writer migration.
 Failed migration rolls back. A cache-only writer does not mark collection runs as
 interrupted or change source/filter/application state. SQLite backup/restore includes
 the cache; restoring a backup remains an operation into a new file.
@@ -144,4 +150,5 @@ exit 2. Cache diagnostics never contain raw responses or request text.
 
 Validation uses public synthetic fixtures and mocked local providers. Default CI
 performs no live source/model calls. Independent annotation review, real-world model
-quality, persistent global budgets and caching of private-profile analyses remain pending.
+quality, actual token/price accounting, retention and caching of private-profile
+analyses remain pending. Shared reservation budgets are implemented separately.
