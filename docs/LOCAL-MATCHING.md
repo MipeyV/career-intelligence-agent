@@ -11,7 +11,9 @@ An optional [inference budget](INFERENCE-BUDGETS.md) now shares persistent attem
 output-ceiling reservations with extraction. It is checked after sharing/field/input
 validation and before provider execution. A configured policy adds an outer budget
 report, without changing the proposal/review boundary or granting profile consent.
-Actual model usage and cost remain null; exhausted/unavailable budgets make no call.
+[Provider-reported counters](PROVIDER-USAGE.md) can populate the separate version-2
+budget envelope; missing counters and cost remain null. No counter approves a
+proposal or changes its schema. Exhausted/unavailable budgets make no call.
 
 The shipped settings have `matching_local.share_profile: false` and an empty field
 list. Merely configuring Ollama, installing the extra or collecting offers grants no

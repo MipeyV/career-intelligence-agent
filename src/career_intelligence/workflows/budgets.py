@@ -1,4 +1,4 @@
-"""Single-invocation budget gates; persistent ledger contents contain only hashes/caps."""
+"""Single-invocation gates; ledger holds caps, hashes and nullable provider counters."""
 
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -9,6 +9,7 @@ from career_intelligence.persistence.sqlite import StorageError
 from career_intelligence.providers.contracts import BudgetExhaustedError, BudgetUnavailableError
 from career_intelligence.shared.hashing import canonical_hash
 from career_intelligence.shared.inference_budget import BudgetCharge, BudgetReport
+from career_intelligence.shared.provider_usage import ProviderUsage
 
 
 class PersistentBudgetGate:
@@ -66,9 +67,20 @@ class PersistentBudgetGate:
             }
         )
 
-    def finish(self, outcome):
+    def finish(self, outcome, usage: ProviderUsage | None = None):
         if self.report.state != "reserved":
             return
+        usage = ProviderUsage.model_validate(usage.model_dump()) if usage is not None else None
+        self.report = self.report.model_copy(
+            update={
+                "provider_usage": usage,
+                "actual_input_tokens": usage.input_tokens if usage else None,
+                "actual_output_tokens": usage.output_tokens if usage else None,
+                "output_cap_exceeded": usage.output_tokens > self.report.reserved_output_tokens
+                if usage and usage.output_tokens is not None
+                else None,
+            }
+        )
         try:
             finish_reservation(
                 self.path,
@@ -76,6 +88,7 @@ class PersistentBudgetGate:
                 self.report.reservation_id,
                 outcome,
                 finished_at=self.clock(),
+                usage=usage,
             )
         except StorageError:
             self.report = self.report.model_copy(

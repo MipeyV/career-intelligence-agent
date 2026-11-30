@@ -20,6 +20,7 @@ from career_intelligence.providers.contracts import (
     ProviderNotInstalledError,
     ProviderRequest,
     StructuredProvider,
+    response_text,
 )
 from career_intelligence.shared.evidence import Evidence, source_span_hints
 from career_intelligence.shared.json import reject_constant, unique_object
@@ -182,6 +183,7 @@ async def extract_revision(
         # Provider diagnostics can contain descriptions, credentials or request payloads.
         return outcome("provider_unavailable")
     try:
+        response = response_text(response)
         if not isinstance(response, str):
             return outcome("invalid_output")
         if len(response.encode("utf-8")) > limits.max_output_bytes:

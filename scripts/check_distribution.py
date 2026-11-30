@@ -138,6 +138,8 @@ from career_intelligence.persistence.sqlite import Store
 from career_intelligence.persistence.inference_budget import read_budget
 from career_intelligence.providers.budgeted import BudgetedProvider
 from career_intelligence.providers.contracts import BudgetExhaustedError, ProviderRequest
+from career_intelligence.providers.contracts import ProviderResponse
+from career_intelligence.providers.usage import ollama_usage
 from career_intelligence.workflows.budgets import PersistentBudgetGate
 path = Path('budget-smoke.sqlite3')
 with Store(path):
@@ -146,12 +148,16 @@ policy = InferenceBudgetPolicy(schema_version=1, window_id='synthetic-wheel',
     max_calls=1, max_reserved_output_tokens=64)
 class SyntheticProvider:
     async def generate(self, request):
-        return '{}'
+        return ProviderResponse('{}', ollama_usage(
+            b'{"done":true,"prompt_eval_count":10,"eval_count":5}'))
 async def check():
     first = PersistentBudgetGate(path, policy, 'extraction')
-    assert await BudgetedProvider(SyntheticProvider(), first).generate(
-        ProviderRequest('public', 'synthetic', '{}', 64)) == '{}'
+    response = await BudgetedProvider(SyntheticProvider(), first).generate(
+        ProviderRequest('public', 'synthetic', '{}', 64))
+    assert response.text == '{}'
     assert first.report.state == 'returned' and first.report.actual_cost is None
+    assert first.report.schema_version == 2
+    assert first.report.actual_input_tokens == 10 and first.report.actual_output_tokens == 5
     second = PersistentBudgetGate(path, policy, 'matching')
     try:
         await BudgetedProvider(SyntheticProvider(), second).generate(
@@ -160,7 +166,11 @@ async def check():
         pass
     else:
         raise AssertionError('Exhausted shared budget allowed another attempt')
-    assert read_budget(path, policy).calls_reserved == 1
+    usage = read_budget(path, policy)
+    assert usage.calls_reserved == 1 and usage.output_tokens_reserved == 64
+    assert usage.provider_reported_input_tokens == 10
+    assert usage.provider_reported_output_tokens == 5
+    assert usage.input_known_reservations == usage.output_known_reservations == 1
 asyncio.run(check())
 """
         run(str(python), "-c", budget_smoke, cwd=directory, env=env)

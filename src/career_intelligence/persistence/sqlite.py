@@ -174,12 +174,26 @@ inference_reservations = Table(
     Column("status", String, nullable=False),
     Column("reserved_at", String, nullable=False),
     Column("finished_at", String),
+    Column("usage_status", String),
+    Column("usage_input_tokens", Integer),
+    Column("usage_output_tokens", Integer),
+    Column("usage_response_sha256", String),
+    Column("usage_source", String),
+    Column("usage_schema_version", Integer),
     CheckConstraint("output_tokens >= 1 AND output_tokens <= 32768"),
     CheckConstraint("kind IN ('extraction', 'matching')"),
     CheckConstraint("status IN ('reserved', 'returned', 'failed', 'cancelled')"),
 )
 INFERENCE_TABLES = (inference_windows, inference_reservations)
-SCHEMA_VERSION = 5
+USAGE_COLUMNS = (
+    ("usage_status", "VARCHAR"),
+    ("usage_input_tokens", "INTEGER"),
+    ("usage_output_tokens", "INTEGER"),
+    ("usage_response_sha256", "VARCHAR"),
+    ("usage_source", "VARCHAR"),
+    ("usage_schema_version", "INTEGER"),
+)
+SCHEMA_VERSION = 6
 
 
 class StorageError(RuntimeError):
@@ -288,7 +302,7 @@ def _engine(path: Path, *, readonly: bool = False):
 
 def _check_schema(connection, *, allow_legacy: bool = False):
     versions = list(connection.scalars(select(schema.c.version)))
-    if versions != [SCHEMA_VERSION] and not (allow_legacy and versions in ([3], [4])):
+    if versions != [SCHEMA_VERSION] and not (allow_legacy and versions in ([3], [4], [5])):
         raise StorageError("Unsupported database schema version")
 
 
@@ -331,6 +345,22 @@ class Store:
                     if version == [4]:
                         for table in INFERENCE_TABLES:
                             table.create(connection)
+                        connection.execute(schema.update().values(version=5))
+                        version = [5]
+                    if version == [5]:
+                        columns = {
+                            column["name"]
+                            for column in inspect(connection).get_columns("inference_reservations")
+                        }
+                        expected = {name for name, _ in USAGE_COLUMNS}
+                        if columns & expected and not expected <= columns:
+                            raise StorageError("Inference usage schema is incomplete")
+                        if not columns & expected:
+                            for name, sql_type in USAGE_COLUMNS:
+                                connection.exec_driver_sql(
+                                    "ALTER TABLE inference_reservations "
+                                    f"ADD COLUMN {name} {sql_type}"
+                                )
                         connection.execute(schema.update().values(version=SCHEMA_VERSION))
                         tables = inspect(connection).get_table_names()
                     _check_schema(connection)

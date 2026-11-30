@@ -25,6 +25,8 @@ from career_intelligence.providers.contracts import (
     InvalidProviderOutputError,
     OutputLimitError,
     ProviderRequest,
+    ProviderResponse,
+    response_text,
 )
 from career_intelligence.providers.fixture import FixtureProvider
 from career_intelligence.providers.ollama import OllamaProvider
@@ -78,7 +80,7 @@ class _CachedProvider:
         self.response = None
         self.attempts = 0
 
-    async def generate(self, request: ProviderRequest) -> str:
+    async def generate(self, request: ProviderRequest) -> str | ProviderResponse:
         local = isinstance(self.provider, OllamaProvider)
         binding = {"runtime": _versions(local), "limits": self.limits.model_dump(mode="json")}
         fixture = None
@@ -137,11 +139,12 @@ class _CachedProvider:
             provider = (
                 BudgetedProvider(self.provider, self.budget) if self.budget else self.provider
             )
-            self.response = await provider.generate(request) if local else fixture
+            response = await provider.generate(request) if local else fixture
+            self.response = response_text(response)
         except (BudgetExhaustedError, BudgetUnavailableError):
             self.attempts = 0
             raise
-        return self.response
+        return response
 
 
 async def extract_with_cache(

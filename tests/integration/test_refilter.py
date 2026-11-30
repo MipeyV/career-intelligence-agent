@@ -79,7 +79,7 @@ def test_migrate_schema_two(config_files):
             connection.execute(schema.update().values(version=2))
     with Store(db) as store:
         with store.engine.connect() as connection:
-            assert connection.scalar(select(schema.c.version)) == 5
+            assert connection.scalar(select(schema.c.version)) == 6
             assert connection.scalar(select(func.count()).select_from(filter_decisions)) == 0
 
 

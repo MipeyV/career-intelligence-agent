@@ -293,9 +293,36 @@ Schema 5 adds window/reservation tables with constraints and immutable terminal 
 
 Local verification on 2026-11-30 passed 920 offline tests with the approved extra and 876 base tests (two optional provider modules intentionally skipped), Ruff lint/format, source/wheel builds and isolated base/extra wheel reservation/cache checks on Windows/Python 3.12.14. The 41 added cases cover strict policies, inclusive independent caps, extraction/matching sharing, preflight refusal, cache/consent/input bypass, failed/cancelled/unknown work, concurrent processes, immutable window policies, completion replay, corrupted ledgers, migration rollback, collection-state preservation, backup/restore and CLI diagnostics. The unchanged 16-case synthetic evaluator completed with zero replay events and equal restored records; backup/restore integration tests passed. Documentation UTF-8, links and fences passed. Hosted Windows/Ubuntu base/extra CI checks the PR. No live source/inference, model download, private-profile transmission, actual-usage measurement or paid/external service was introduced. Independent annotation/model-quality review remains pending.
 
+### 2.5c: provider-reported token observations
+
+Implemented on `feat/phase-2-5-provider-usage`: the bounded local Ollama transport
+observes final raw prompt/response counters before SDK coercion, preserving partial,
+missing, invalid and explicit-zero values. Typed response metadata stays separate
+from generated facts and survives safe failures/cancellation, with a response hash
+and provider provenance. Schema 6 adds nullable immutable observations to terminal
+reservations without backfilling old charges. Version-2 budget envelopes distinguish
+per-attempt counts, aggregate coverage, known subtotals and fully covered totals.
+All reservations stay charged; reported overruns do not change policy. Cache hits
+never replay old usage. Costs stay null without pricing. No new dependency, live
+inference or private-profile permission is introduced. See [docs/PROVIDER-USAGE.md](docs/PROVIDER-USAGE.md).
+
+Local verification on 2026-11-30 passed 985 offline tests with the approved extra
+and 919 base tests (three optional provider modules intentionally skipped), Ruff
+lint/format, source/wheel builds and isolated base/extra wheel usage/reservation
+checks on Windows/Python 3.12.14. The 65 added cases cover strict raw counters,
+partial/missing/invalid/zero values, SDK coercion, failure/cancellation/cleanup,
+concurrent captures, immutable completion, coverage/subtotals, corrupted rows,
+schema-5 read-only inspection, migration rollback, backup/restore and cache hits
+without historical telemetry replay. The unchanged 16-case synthetic evaluator
+completed with zero replay events and equal restored records; backup/restore
+integration tests passed. Hosted Windows/Ubuntu base/extra CI checks the PR.
+No live source/model call, model download, price lookup or private-profile
+transmission occurred. Provider counters are not independently measured usage;
+semantic model quality and independent annotation review remain unvalidated.
+
 ### Remaining 2.5 work (planned)
 
-Actual token/cost usage with price provenance, bounded retention and versioned caching of private-profile proposals remain planned. No token estimate is reported as actual usage, and local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
+Pricing with attributable rates, bounded retention and versioned caching of private-profile proposals remain planned. Provider-reported tokens are not independent measurements or tokenizer estimates; unavailable counters and costs stay unknown. Local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
 
 ## Phase 3: conditional LangGraph workflow and preparation
 

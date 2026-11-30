@@ -11,25 +11,36 @@ from career_intelligence.config import ExtractionLimits, OllamaSettings
 from career_intelligence.providers.contracts import (
     InvalidProviderOutputError,
     OutputLimitError,
+    ProviderFailed,
     ProviderNotInstalledError,
     ProviderRequest,
+    ProviderResponse,
+    ProviderTimedOut,
 )
+from career_intelligence.providers.usage import ollama_usage
 from career_intelligence.shared.json import reject_constant, unique_object
+from career_intelligence.shared.provider_usage import ProviderUsage
 
 
 def _forbid_sync(request):
     raise RuntimeError("Synchronous provider requests are disabled")
 
 
+@dataclass
+class _UsageCapture:
+    usage: ProviderUsage | None = None
+
+
 class _LocalTransport(httpx.AsyncBaseTransport):
     """Permit one model preflight and one generation, bounding raw response bytes."""
 
-    def __init__(self, settings: OllamaSettings, inner: httpx.AsyncBaseTransport):
+    def __init__(self, settings: OllamaSettings, inner: httpx.AsyncBaseTransport, capture=None):
         self.settings = settings
         self.inner = inner
         self.origin = httpx.URL(settings.base_url)
         self.routes = []
         self.closed = False
+        self.capture = capture or _UsageCapture()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         expected = "/api/show" if not self.routes else "/api/chat"
@@ -66,10 +77,13 @@ class _LocalTransport(httpx.AsyncBaseTransport):
                 if size > self.settings.max_response_bytes:
                     raise OutputLimitError
                 chunks.append(chunk)
+            payload = b"".join(chunks)
+            if request.url.path == "/api/chat":
+                self.capture.usage = ollama_usage(payload)
             return httpx.Response(
                 200,
                 headers=response.headers,
-                content=b"".join(chunks),
+                content=payload,
                 request=request,
             )
         finally:
@@ -87,13 +101,30 @@ class OllamaProvider:
     limits: ExtractionLimits
     transport: httpx.AsyncBaseTransport | None = None
 
-    async def generate(self, request: ProviderRequest) -> str:
+    async def generate(self, request: ProviderRequest) -> ProviderResponse:
         # Isolate ambient Runnable callbacks/cache/tracing contexts. Environment
         # tracing is disabled separately inside this clean task context.
-        task = asyncio.create_task(self._generate(request), context=Context())
-        return await task
+        capture = _UsageCapture()
+        task = asyncio.create_task(self._generate(request, capture), context=Context())
+        try:
+            text = await task
+        except asyncio.CancelledError as exc:
+            # asyncio.timeout relies on the original cancellation type/identity.
+            exc.provider_usage = capture.usage
+            raise
+        except ProviderNotInstalledError:
+            raise
+        except OutputLimitError:
+            raise OutputLimitError(usage=capture.usage) from None
+        except InvalidProviderOutputError:
+            raise InvalidProviderOutputError(usage=capture.usage) from None
+        except TimeoutError:
+            raise ProviderTimedOut(usage=capture.usage) from None
+        except Exception:
+            raise ProviderFailed(usage=capture.usage) from None
+        return ProviderResponse(text=text, usage=capture.usage)
 
-    async def _generate(self, request: ProviderRequest) -> str:
+    async def _generate(self, request: ProviderRequest, capture: _UsageCapture) -> str:
         try:
             from langchain_core.messages import HumanMessage, SystemMessage
             from langchain_ollama import ChatOllama
@@ -102,7 +133,7 @@ class OllamaProvider:
             raise ProviderNotInstalledError from None
 
         guarded = _LocalTransport(
-            self.settings, self.transport or httpx.AsyncHTTPTransport(retries=0)
+            self.settings, self.transport or httpx.AsyncHTTPTransport(retries=0), capture
         )
         client_args = {
             "trust_env": False,
@@ -169,9 +200,11 @@ class OllamaProvider:
             # ChatOllama exposes no public close API. These two pinned integration
             # attributes contain SDK clients with public close methods; tests cover
             # success, failure and cancellation cleanup before dependency upgrades.
-            if model is not None:
-                try:
-                    await model._async_client.close()
-                finally:
-                    model._client.close()
-            await guarded.aclose()
+            try:
+                if model is not None:
+                    try:
+                        await model._async_client.close()
+                    finally:
+                        model._client.close()
+            finally:
+                await guarded.aclose()

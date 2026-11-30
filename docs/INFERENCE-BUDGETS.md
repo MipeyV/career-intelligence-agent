@@ -7,7 +7,8 @@ including SDK loading and model preflight. Cache hits and deterministic operatio
 require no reservation. The budget does not enable inference or profile sharing.
 
 These are reserved attempt/output-ceiling counters, not measured model usage or a
-monetary spending cap. Actual input/output tokens and cost remain null. Input,
+monetary spending cap. Separate [provider-reported token observations](PROVIDER-USAGE.md)
+can now supply nullable input/output counts; cost remains null. Input,
 reasoning, runtime and monetary costs are not inferred from the requested output
 ceiling. Existing per-request byte, time, context and output limits still apply.
 
@@ -86,18 +87,22 @@ the report says `recording_failed`, and the committed reservation remains charge
 
 The ledger stores an ID, window, operation kind, full-request SHA-256, output cap,
 state and UTC timestamps. No request body, posting/profile text, raw output,
-credential or actual-usage/price claim is recorded there. Hashes and fixed policies
+credential or price claim is recorded there. Schema 6 also retains nullable,
+strictly validated provider counters and response hashes, separately from ceilings. Hashes and fixed policies
 provide local consistency checks, not signatures or protection from a database
 administrator. Keep databases/backups ignored and private. There is no ledger
 pruning or automatic retention management yet.
 
 ## Execution results and errors
 
-With a policy configured, Ollama extraction/matching returns a version-1 envelope:
+With a policy configured, Ollama extraction/matching returns a version-2 envelope:
 `budget` contains the policy binding, reservation ID, state/reason, reserved cap and
 a usage snapshot at reservation time; `result` contains the normal extraction,
-matching proposal or cache envelope. Actual input/output token and cost fields are
-null. The usage snapshot is not a live counter after other concurrent operations.
+matching proposal or cache envelope. Per-attempt actual input/output fields contain
+valid provider-reported counters when available; cost remains null. The usage
+snapshot predates this completion. Use version-2 `budget show` for current coverage,
+known subtotals and totals only when all reservations have the relevant counter.
+These observations do not refund quota or independently measure billable usage.
 
 Without a policy, and for fixture replay/manual reviewed assessment/discovery,
 the existing top-level result is retained. No inference is introduced by
@@ -132,10 +137,13 @@ schema hash changes, so older cache keys do not match this version. Existing row
 are retained, and any new attempt is subject to the selected policy.
 
 Schema 5 adds `inference_windows` and `inference_reservations`. Existing source and
-cache queries retain schema-3/4 read-only compatibility; a normal writer, cache save
+cache queries retain schema-3/4/5 read-only compatibility; a normal writer, cache save
 or eligible reservation migrates additively under the writer lock. Failed migration
 rolls back. Budget-only writers preserve collection-run/source/filter state. Backup/
 restore includes the ledger and therefore preserves charges and unfinished attempts.
+Schema 6 adds nullable provider-usage columns without backfilling old reservations.
+Schema-5 inspection remains read-only with unknown usage. Completion observations
+are immutable; cache hits never replay historical counts. See [the usage contract](PROVIDER-USAGE.md).
 
 The reservation transaction and unique IDs prevent concurrent overdraw; the ledger
 is the source of reserved totals. No writer lock spans a provider await. Busy/broken
@@ -147,5 +155,5 @@ persistent gate; Python API callers must explicitly pass a fresh single-use gate
 per invocation. Direct provider calls and the separately opt-in synthetic smoke
 script do not load settings or silently participate in this database budget.
 No queue, scheduler, dependency, service, model download or live private-profile
-call is introduced. Actual usage/price provenance, retention and real-world model
+call is introduced. Pricing, retention and real-world model
 quality measurement remain planned; synthetic annotations still need human review.

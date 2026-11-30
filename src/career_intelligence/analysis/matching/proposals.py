@@ -34,6 +34,7 @@ from career_intelligence.providers.contracts import (
     OutputLimitError,
     ProviderNotInstalledError,
     ProviderRequest,
+    response_text,
 )
 from career_intelligence.providers.fixture import FixtureProvider
 from career_intelligence.providers.ollama import OllamaProvider
@@ -214,6 +215,7 @@ async def _generate_proposal(
             "fixture_unavailable" if provider_name == "fixture" else "provider_unavailable"
         )
     try:
+        response = response_text(response)
         if not isinstance(response, str):
             return outcome("invalid_output")
         payload = response.encode("utf-8")

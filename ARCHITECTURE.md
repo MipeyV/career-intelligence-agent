@@ -47,6 +47,7 @@ src/career_intelligence/
         backup.py             # verified SQLite backup/restore
         extraction_cache.py   # bounded transactional derived-response cache
         inference_budget.py   # transactional shared reservations and read-only usage
+        provider_usage.py     # bounded scalar observations and SQL aggregation
     analysis/
         filtering.py          # conservative deterministic discovery filters
         extraction.py         # quoted extraction validation and provider-neutral orchestration
@@ -64,9 +65,11 @@ src/career_intelligence/
         fixture.py            # bounded local response replay
         ollama.py             # optional local adapter; lazy SDK imports
         budgeted.py           # provider-neutral reserve/finish protocol wrapper
+        usage.py              # strict raw Ollama telemetry decoding; no SDK import
     shared/
         analysis_cache.py     # versioned source-only extraction cache identity
-        inference_budget.py   # reservation/report models; actual usage/cost remain null
+        inference_budget.py   # reservations, coverage and versioned budget reports
+        provider_usage.py     # strict nullable provider-reported counter contract
         validation.py         # strict Pydantic bases and safe configuration errors
         yaml.py               # bounded safe loading, redacted diagnostics
         dates.py              # precision-preserving calendar helpers
@@ -250,9 +253,23 @@ Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds
 
 ## 7. Trade-offs and deployment assumptions
 
-Increment 2.5b composes a provider-neutral reservation wrapper with explicit persistent CLI gates for Ollama extraction/matching. A configured named policy shares conservative call-slot and requested-output-ceiling limits across operations in one database/window. Schema 5 adds immutable window policies and reservation rows; transactions/foreign keys/check constraints and the normal writer lock prevent overdraw. No lock spans provider execution. All reservation states remain charged, including unknown/crashed work, and completion recording never refunds a slot or masks a successful response. Raw requests/profiles/responses and actual usage/price are absent from the ledger. Hits, failed input/consent gates, fixtures and deterministic services do not reserve. Source/cache reads retain schemas 3/4; budget/cache writes preserve collection-run state. Configured budget mode adds an execution envelope; normal outputs and default unbudgeted behavior remain. New failure statuses extend result schemas and therefore invalidate older extraction cache keys through the existing schema hash. See [the budget contract](docs/INFERENCE-BUDGETS.md); actual accounting and retention remain separate increments.
+Increment 2.5c adds a typed `ProviderResponse(text, usage)` metadata channel while
+retaining plain-string fixture/mock providers. The Ollama adapter captures bounded
+raw final-response counters before SDK coercion; strict nullable values, protocol
+status, API provenance and a response hash remain separate from generated facts.
+Per-invocation capture survives safe errors/cancellation without shared mutable
+state or changing the original cancellation type. No extra HTTP request, SDK
+dependency or model call is added. Schema 6 persists immutable nullable observations
+with terminal reservations and validates their shapes before SQL aggregation.
+Legacy schema-5 inspection remains read-only with unknown observations. Budget
+execution/inspection envelopes use version 2 with coverage, known subtotals and
+full totals only when all reservations have the relevant counter. Cache hits do
+not replay telemetry; content acceptance, consent and conservative charges stay
+independent. Costs remain null. See [the provider-usage contract](docs/PROVIDER-USAGE.md).
 
-Increment 2.5a introduces an opt-in source-only extraction cache and a small application workflow composing the existing validator/provider boundary with SQLite persistence. Schema 4 adds one table with unique request identity and a job-revision foreign key; source queries accept schema 3 read-only, while cache saves or normal collection writers migrate additively. Cache-only writes do not recover collection runs. Successful responses alone are saved, every hit is revalidated, and explicit refresh replaces derived cache data only after success. Keys bind the complete request/result contract, prompt version, source revision, limits, provider settings, runtime versions and fixture bytes or declared local model digest. Inputs are snapshotted and no writer lock spans inference. Concurrent misses may both call the provider; the first committed success wins unless refresh is selected. Corruption fails closed without provider fallback; write failure preserves the extraction with an explicit diagnostic. Source/profile/filter state remains separate. Cache evaluator version must change with otherwise unbound behavior changes. Global budgets and caching of private-profile analyses remain planned; see [the cache contract](docs/EXTRACTION-CACHE.md).
+Increment 2.5b composes a provider-neutral reservation wrapper with explicit persistent CLI gates for Ollama extraction/matching. A configured named policy shares conservative call-slot and requested-output-ceiling limits across operations in one database/window. Schema 5 adds immutable window policies and reservation rows; transactions/foreign keys/check constraints and the normal writer lock prevent overdraw. No lock spans provider execution. All reservation states remain charged, including unknown/crashed work, and completion recording never refunds a slot or masks a successful response. Raw requests/profiles/responses and pricing are absent from the ledger; 2.5c adds separate nullable provider observations. Hits, failed input/consent gates, fixtures and deterministic services do not reserve. Source/cache reads retain schemas 3/4/5; budget/cache writes preserve collection-run state. Configured budget mode adds an execution envelope; normal outputs and default unbudgeted behavior remain. New failure statuses extend result schemas and therefore invalidate older extraction cache keys through the existing schema hash. See [the budget contract](docs/INFERENCE-BUDGETS.md); pricing and retention remain separate increments.
+
+Increment 2.5a introduces an opt-in source-only extraction cache and a small application workflow composing the existing validator/provider boundary with SQLite persistence. Schema 4 adds one table with unique request identity and a job-revision foreign key; source queries accept schema 3 read-only, while cache saves or normal collection writers migrate additively. Cache-only writes do not recover collection runs. Successful responses alone are saved, every hit is revalidated, and explicit refresh replaces derived cache data only after success. Keys bind the complete request/result contract, prompt version, source revision, limits, provider settings, runtime versions and fixture bytes or declared local model digest. Inputs are snapshotted and no writer lock spans inference. Concurrent misses may both call the provider; the first committed success wins unless refresh is selected. Corruption fails closed without provider fallback; write failure preserves the extraction with an explicit diagnostic. Source/profile/filter state remains separate. Cache evaluator version must change with otherwise unbound behavior changes. Persistent budgets are implemented in 2.5b; caching of private-profile analyses remains planned; see [the cache contract](docs/EXTRACTION-CACHE.md).
 
 Increment 2.4c adds a separate source-only package review bound to the full compensation review and selected revision. Packages reference one disclosed employer total and reviewed non-total members; explicit alternative groups remain disjoint and unselected. Every relationship/empty-member quote and all references are validated, including unannualized records. Individual exact-decimal checks require known identical currency, tax/guarantee basis and reference date; missing normalization/bases/bounds remain not comparable or unknown. No components or totals are summed, and no-conflict results do not prove package consistency. Existing source-pay/goal-comparison contracts and all source/profile/filter/matching state remain unchanged. The CLI exposes mutually exclusive `--packages-template`/`--packages-review` options requiring `--review`; see [the package contract](docs/COMPENSATION-PACKAGES.md).
 

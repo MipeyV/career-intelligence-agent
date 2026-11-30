@@ -377,7 +377,7 @@ def test_cache_migration_preserves_legacy_read_only_behavior_and_collection_stat
     assert main(args) == 0 and path.read_bytes() == before
     assert invoke(cached_job).cache_status == "stored"
     with sqlite3.connect(path) as connection:
-        assert connection.execute("SELECT version FROM schema_version").fetchone() == (5,)
+        assert connection.execute("SELECT version FROM schema_version").fetchone() == (6,)
         assert connection.execute("SELECT DISTINCT status FROM collection_runs").fetchall() == [
             ("running",)
         ]
