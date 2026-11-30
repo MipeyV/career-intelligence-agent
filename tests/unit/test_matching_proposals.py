@@ -91,6 +91,16 @@ def test_request_contains_only_selected_job_fields_and_validated_local_profile_i
     assert "overall_score" not in request.response_schema_json
     assert "reviewed_by" not in request.response_schema_json
     assert request.max_output_tokens == 4096
+    # Extraction v3 passage selection must not silently change matching v2 inputs.
+    assert content["span_hints"][:2] == [
+        {"field": "title", "start": 0, "end": 8, "text": "Engineer"},
+        {
+            "field": "description",
+            "start": 0,
+            "end": len(content["posting"]["description"]),
+            "text": content["posting"]["description"],
+        },
+    ]
     for hint in content["span_hints"]:
         assert content["posting"][hint["field"]][hint["start"] : hint["end"]] == hint["text"]
     assert "Synthetic course project" not in result.model_dump_json()

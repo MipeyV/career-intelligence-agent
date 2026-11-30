@@ -33,7 +33,8 @@ input SHA-256, prompt version, provider name, configured model (null for fixture
 attempt count, status and extraction. Result schema 2 adds a nullable fixed-code
 `diagnostic`; JSON/schema/evidence/provider failures are distinguished without raw
 response text or untrusted error paths. See [the diagnostic contract and controlled
-trial](EXTRACTION-DIAGNOSTICS.md). The native model response/prompt stay unchanged.
+trial](EXTRACTION-DIAGNOSTICS.md). The native model response schema stays unchanged;
+prompt v3 uses [distributed source passages](EXTRACTION-PASSAGES.md).
 Default fixture replay writes no analysis, source revision, decision or event to SQLite.
 Optional cache use stores derived responses, and configured Ollama inference budgets
 store conservative reservations and nullable provider-reported counters in a
@@ -50,15 +51,20 @@ profile/CV content, raw source records, structured application URLs, credentials
 are excluded from the provider request. Posting text is untrusted data. No executable
 tools are exposed and no returned links or instructions are followed.
 
-Prompt version `job-extraction-v2` adds at most `max_span_hints` exact quotation
+Prompt version `job-extraction-v3` uses at most `max_span_hints` exact quotation
 positions computed in deterministic code (default 64, configurable from 0 to 256).
-Hints include short whole fields and whitespace-delimited tokens, with quotations
-limited to 4096 characters. They are bounded aids for selecting positions, not a
-complete enumeration of possible phrases. The original source fields remain intact
-and authoritative. The model still has to choose the correct category and return
-matching evidence. Wrong offsets, altered quotations and wrong fields are rejected
-as before; no output is repaired automatically. Hints duplicate only source text,
-carry no candidate facts and count toward the input byte budget.
+Sentence/line passages, at most 512 Unicode code points each, are sampled across
+the description. At most one title and one location passage provide context;
+a nonempty usable description gets priority even with a quota of one. Long units
+split at word boundaries; overlong unbroken words are skipped only in hints. See
+[the selection contract and trial](EXTRACTION-PASSAGES.md) for limits and versioning.
+Hints are not exhaustive or semantic labels. Original source fields remain intact
+and authoritative, and grounded quotations outside hints are still accepted.
+The model must choose the correct category and return matching evidence. Wrong
+offsets, altered quotations and wrong fields reject the entire output as before;
+no response is repaired. Hints duplicate only source text, carry no candidate facts
+and count toward the input byte/hash budget. Matching retains its existing token
+hint selector and prompt.
 
 The output schema has fixed fields for responsibilities, requirements, experience,
 skills, authorization, role conditions, dates and compensation wording. Every field

@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 
 import pytest
@@ -96,10 +97,15 @@ def test_null_and_explicit_empty_keep_distinct_meanings():
 def test_span_hints_are_exact_unicode_offsets_without_modifying_source_fields():
     source = revision("🧪 Python required.")
     result, provider = run(unknown(), source=source)
-    assert result.status == "complete" and result.prompt_version == "job-extraction-v2"
+    assert result.status == "complete" and result.prompt_version == "job-extraction-v3"
     content = json.loads(provider.requests[0].content)
     assert content["description"] == "🧪 Python required."
-    assert {"field": "description", "start": 2, "end": 8, "text": "Python"} in content["span_hints"]
+    assert {
+        "field": "description",
+        "start": 0,
+        "end": 18,
+        "text": "🧪 Python required.",
+    } in content["span_hints"]
     for hint in content["span_hints"]:
         assert source["payload"][hint["field"]][hint["start"] : hint["end"]] == hint["text"]
 
@@ -119,7 +125,36 @@ def test_long_whole_fields_and_words_are_not_copied_into_hints():
     source["payload"]["title"] = "A"
     _, provider = run(unknown(), source=source, limits=ExtractionLimits(max_span_hints=2))
     hints = json.loads(provider.requests[0].content)["span_hints"]
-    assert hints[-1] == {"field": "description", "text": "Python", "start": 5001, "end": 5007}
+    assert {"field": "description", "text": "Python", "start": 5001, "end": 5007} in hints
+
+
+def test_distributed_passages_are_in_the_input_hash_and_full_byte_budget():
+    source = revision("\n".join(f"Synthetic qualification {i}." for i in range(40)))
+    report, provider = run(unknown(), source=source, limits=ExtractionLimits(max_span_hints=12))
+    content = provider.requests[0].content
+    assert report.input_sha256 == hashlib.sha256(content.encode()).hexdigest()
+    without, _ = run(unknown(), source=source, limits=ExtractionLimits(max_span_hints=0))
+    assert without.input_sha256 != report.input_sha256
+    refused, unused = run(
+        unknown(),
+        source=source,
+        limits=ExtractionLimits(max_span_hints=12, max_input_bytes=len(content.encode()) - 1),
+    )
+    assert refused.status == "input_limit" and refused.provider_attempts == 0
+    assert not unused.requests and refused.input_sha256 == report.input_sha256
+
+
+def test_source_quotes_outside_selected_hints_still_validate_without_repair():
+    source = revision("First sentence.\nUnselected qualification.")
+    data = unknown()
+    data["required_qualifications"] = {
+        "items": [fact("Unselected qualification.", 16)],
+        "empty_evidence": None,
+    }
+    report, provider = run(data, source=source, limits=ExtractionLimits(max_span_hints=1))
+    hints = json.loads(provider.requests[0].content)["span_hints"]
+    assert report.status == "complete" and hints[0]["text"] == "First sentence."
+    assert len(hints) == 1 and report.extraction.required_qualifications is not None
 
 
 @pytest.mark.parametrize(
