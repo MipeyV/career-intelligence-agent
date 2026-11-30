@@ -2,6 +2,47 @@
 
 Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c, 2.3a–d and 2.4a–c were merged through PRs #1-#20 (including package-layout maintenance), with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4b adds explicit compatible-total goal comparison, without dependencies, migrations or model calls.
 
+## Active delivery priority: personal product, then other users
+
+On 2026-11-30 the user approved a complete personal browser journey for regular
+job searching from January 2027, preparing for the end of the school year in June
+2027, with future use by other people. This reorders selected former Phase 5
+dashboard/profile/tracking work ahead of advanced Phase 3 orchestration and Phase
+4 external delivery. Those phase descriptions remain capability backlogs; their
+numbers no longer define the next product sequence. This does not claim that
+the later technical/model-quality or shared-hosting gates have passed.
+
+The authoritative delivery sequence and planned R1–R11 acceptance checks are in
+[the product plan](docs/PRODUCT-PLAN.md):
+
+| Milestone | User-visible outcome | Status |
+| --- | --- | --- |
+| P0 | Product scope, boundaries, release criteria and updated development order | This documentation increment; no runtime behavior change |
+| P1 | Read-only local opportunities dashboard over existing services/data | Next implementation; optional UI dependency review required |
+| P2 | Explicit validated profile/search edits, durable saves and stale-analysis visibility | Planned |
+| P3 | Bounded text-PDF CV import, correction and confirmation | Planned; parser dependency review required |
+| P4 | Persistent favorites, application stages, notes and interview dates | Planned |
+| P5 | Verified relevant sources and an explicit bounded refresh workflow | Planned; target-source selection starts early, live checks stay opt-in |
+| P6 | Reviewed analysis presentation and measured real-case model quality | Planned; deterministic usage stays functional without inference |
+| P7 | Full journey, repeated personal trial, restart/backup/restore and stabilization | Planned; January target remains subject to acceptance evidence |
+
+December targets implementation and real-use feedback, with a stabilization period
+before regular January usage. A shared pilot follows a separate authenticated
+ownership/isolation and operations design. New significant dependencies/services,
+private inference, live trials and deployment retain their explicit review/consent
+requirements. School-year dates are not application constants or verified profile
+facts. No CV import, web dashboard, multi-user isolation or automated matching
+quality is claimed complete by this plan.
+
+P0 local verification on 2026-11-30 (Windows/Python 3.12.14): locked offline base
+installation, Ruff lint/format and 1,324 tests passed, with four optional-provider
+modules skipped. Offline source/wheel build and isolated base wheel validation
+passed. Five documentation files passed UTF-8, Markdown-fence and 99 local
+link/anchor checks, including all eight planned milestones and 11 acceptance rows.
+No runtime, dependency, schema, CI workflow or enabled-source change occurred;
+no model, live collection or private CV/profile operation was run. Hosted CI
+checks both existing base/Ollama variants on Windows and Ubuntu on the PR.
+
 ## Branches, reviews and CI/CD
 
 The user authorized a direct commit and push of this initial baseline to `main`. Every later increment must use a dedicated branch and a PR to `main`. Start milestone 1.1 on `feat/phase-1-1-bootstrap`; keep each PR focused on a reviewable milestone and report its actual validation results.
@@ -667,6 +708,9 @@ Phase 3/6 gates remain pending. See [the local guide](docs/LOCAL-QUOTE-EXTRACTIO
 
 ## Phase 3: conditional LangGraph workflow and preparation
 
+Delivery order is now governed by [P0–P7](docs/PRODUCT-PLAN.md), which advances the
+personal interface and tracking before this advanced orchestration backlog.
+
 The real-source operational pilot is recorded above; it does not satisfy
 model-quality or human-review gates by itself.
 
@@ -676,17 +720,33 @@ Gate: mocked graph end-to-end tests cover every branch, cache invalidation, prom
 
 ## Phase 4: automation and notifications
 
+The personal pilot first needs P5's explicit bounded refresh and P7's repeatable
+operation. The external delivery/always-on automation scope below remains later.
+
 Add a transactional outbox, Telegram, email and local delivery implementations, immediate priority alerts and configurable daily/weekly digests. Separate event generation from delivery retries and channel state. Implement scheduled CLI execution with a single-run lock, Docker packaging with a persistent volume, redacted monitoring and backup/restore instructions. Extend CI with delivery automation for versioned Docker/release artifacts and the selected deployment target. Do not select a paid hosting provider implicitly.
 
 Gate: provider mocks verify complete payloads, retry/deduplication behavior, digest boundaries, per-candidate/channel keys, quiet periods if configured, daylight-saving transitions, and crash recovery. Document the unavoidable external-delivery retry window. Validate credentials only through explicit user configuration.
 
 ## Phase 5: dashboard and application tracking
 
-Add Streamlit over application services, with exploration, explanations, preferences, local notifications, and manual statuses: discovered, shortlisted, applied, interview scheduled, technical assessment, rejected, offer received, withdrawn, archived. Preserve status history. Capture interview topics, difficulties and preparation outcomes in separate records that can inform plans without modifying verified profile facts.
+Selected work is advanced into [product milestones P1–P4](docs/PRODUCT-PLAN.md).
+Retain Streamlit as the planned initial interface over application services,
+subject to a concrete optional dependency review before installation. Deliver
+exploration, explanations, confirmed profile/preferences and manual tracking first.
+No framework/package or shared-server security is approved merely by naming it here.
+
+Manual statuses include discovered, shortlisted, applied, interview scheduled,
+technical assessment, rejected, offer received, withdrawn and archived. Preserve
+status history. Capture interview topics, difficulties and preparation outcomes
+in separate records that can inform plans without modifying verified profile
+facts. Broader preparation and notification integration remain later work.
 
 Gate: service-level tracking tests plus a dashboard smoke check; profile edits invalidate relevant analyses; archive/reject actions do not alter source lifecycle evidence. No automated applications or outbound recruiter contact.
 
 ## Phase 6: evaluation and productization
+
+Personal release criteria are [R1–R11](docs/PRODUCT-PLAN.md#personal-release-acceptance-checklist-planned-none-marked-complete).
+They do not satisfy the model-quality or authenticated shared-pilot gates below.
 
 Extend the annotated benchmark with provenance, evidence spans, eligibility labels, and a held-out split; keep synthetic and real-source cases distinguishable. Compare hybrid analysis and the Phase 1 keyword baseline on the same data and policy. Report relevant-detection precision/recall and false-negative rate, eligibility accuracy, evidence grounding, score consistency, duplicate delivery rate, latency and observed LLM cost per job. Define treatment of ambiguous/unknown labels and actual-versus-estimated cost explicitly. Repeat stochastic analysis on fixed inputs to measure score variance; do not promise deterministic model outputs.
 

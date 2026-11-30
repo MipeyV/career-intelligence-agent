@@ -8,6 +8,32 @@ Reviewed eligibility and matching are deterministic read-only services. Matching
 
 Use a modular monolith: one Python package, one CLI process, one local SQLite database, and explicit interfaces at external boundaries. Ordinary functions and small services orchestrate Phase 1. Preserve these functions when adding LangGraph later; do not build a custom agent framework now.
 
+Product direction approved on 2026-11-30 brings a local browser application,
+profile/CV confirmation and manual tracking forward for personal use from January
+2027. These are planned extensions, not implemented services. Retain the Python
+modular monolith and the working CLI; interface adapters call ordinary application
+services directly, without CLI subprocesses or optional SDK imports. Add only
+packages used by an implemented increment. The [product plan](docs/PRODUCT-PLAN.md)
+defines the new delivery order and release checks; the first slice is a read-only
+opportunities dashboard, with an optional UI dependency reviewed before addition.
+
+The local pilot has one trusted operator and an explicitly configured workspace.
+Do not introduce a process-global candidate/profile or accept database/config paths
+from browser input. Durable profile/tracking state belongs behind validated
+workspace-scoped services; browser session state is neither persistence nor
+authorization. Preserve candidate-independent collection, explicit writes and
+current revision/profile/policy bindings. Render untrusted descriptions safely
+and do not initiate inference/collection just because the interface reruns.
+
+Future shared use requires server-resolved authenticated ownership on all private
+reads/writes, separate budgets/private caches, two-user isolation tests and a
+review of existing global filter/cache/budget storage plus export/backup/deletion.
+A workspace ID or separate browser tab alone supplies none of those guarantees.
+Source-only sharing and database/hosting migrations remain design decisions before
+the shared pilot; no tenant isolation, public endpoint or SaaS capability exists
+in the current single-user application. School-year planning dates never become
+verified profile facts or inferred employment availability.
+
 ```mermaid
 flowchart TD
     A[Validated YAML configuration] --> B[CLI collection service]
@@ -273,7 +299,12 @@ Cache analysis by job revision, candidate fact/preference hash, model, prompt, s
 
 Preparation covers likely topics, algorithms and referenced exercises, statistics, ML/system design, software engineering, role domain, behavioral practice, candidate projects/CV suggestions, and feasible 2/5/10/20-hour plans. Mark company-specific claims as confirmed only with cited evidence; otherwise label general recommendations. Feedback can personalize future plans, but never promotes practiced skills into verified profile facts automatically.
 
-Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
+The historical Phase 4 backlog adds interchangeable notification providers and
+scheduling. Selected Phase 5 interface/tracking work is now advanced through
+product milestones P1–P4, separate from source availability. Streamlit remains the
+planned optional initial UI, pending dependency review. Phase 6 evaluates the
+hybrid system against the deterministic baseline; authenticated shared use has
+its own isolation/privacy/operations gate. See the [delivery sequence](docs/PRODUCT-PLAN.md).
 
 ## 7. Trade-offs and deployment assumptions
 
