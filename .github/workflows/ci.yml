@@ -80,6 +80,8 @@ jobs:
         run: uv run --locked --offline career-intelligence jobs extraction-review --help
       - name: Check experimental quote-ID fixture CLI without inference
         run: uv run --locked --offline career-intelligence jobs quote-extraction --help
+      - name: Check explicitly gated local quote-ID CLI without inference
+        run: uv run --locked --offline career-intelligence jobs quote-extraction-local --help
       - name: Check explicit cache retention CLI without deletion
         run: uv run --locked --offline career-intelligence cache prune --help
       - name: Check explicit private cache retention CLI without deletion

@@ -47,6 +47,9 @@ def test_internal_imports_respect_responsibilities(layer, allowed):
         if module == PROPOSALS:
             # This orchestration explicitly selects fixture/local inference adapters.
             destinations += ("providers.fixture", "providers.ollama", "providers.budgeted")
+        if module == "workflows.quote_extraction_local":
+            # This entry point owns a fresh persistent gate for each local invocation.
+            destinations += ("workflows.budgets",)
         for dependency in imports(path):
             if dependency.startswith("career_intelligence."):
                 internal = dependency.removeprefix("career_intelligence.")

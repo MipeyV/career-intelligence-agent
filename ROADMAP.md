@@ -635,6 +635,36 @@ made zero model calls/replay events and matched backup/restore. Test expectation
 remain assistant-authored, not independently reviewed model-quality annotations.
 CI adds help and installed-wheel fixture resolution without live inference.
 
+## Experimental quote-ID local integration (explicit budget required)
+
+Implemented on `feat/quote-id-local-ollama` after user continuation. The separate
+`jobs quote-extraction-local --ollama` requires configured local settings and a
+persistent inference budget. It snapshots source/settings/limits/policy, checks
+input and empty catalogs before writers, then reserves one attempt and the output
+ceiling through a fresh existing budget gate before SDK/preflight. Shared windows,
+frozen policies, charged failures/cancellation, no writer lock across awaits and
+separate provider-counter provenance retain the existing budget contracts.
+
+Strict ID resolution rejects whole malformed/unsupported responses without repair,
+fallback or partial facts. Reports bind request/catalog/schemas/settings/runtime;
+model identity remains unverified and all resolved output requires review.
+Fixture/native/cache/source/collection behavior and approved dependencies remain
+unchanged. Only existing budget writes/additive migrations occur, without recovery.
+No cache, profile sharing, model download, scheduling or live inference was added
+to the default workflow or CI. The ignored synthetic guard demonstration made
+zero provider attempts for missing budget, zero quota, empty catalog and input
+limit; original database/reference hashes were preserved.
+
+Offline verification passed 1,324 base tests (four optional-provider modules
+skipped) and 1,410 with the approved Ollama extra, including 42 added cases.
+Coverage includes mocked SDK/HTTP schema transmission and client cleanup,
+reservation timing/shared quotas, cancellation, timeout, snapshots, safe failures,
+source preservation and backup/restore. Ruff lint/format, source/wheel builds,
+isolated base/extra wheel checks and the unchanged 16-case synthetic evaluator
+passed for this milestone. No model trial or measured extraction-quality
+improvement is claimed. Labels remain assistant-authored with human review pending;
+Phase 3/6 gates remain pending. See [the local guide](docs/LOCAL-QUOTE-EXTRACTION.md).
+
 ## Phase 3: conditional LangGraph workflow and preparation
 
 The real-source operational pilot is recorded above; it does not satisfy
