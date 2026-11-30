@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import event
 from sqlalchemy.exc import SQLAlchemyError
 
+from career_intelligence.analysis import extraction
 from career_intelligence.analysis.extraction import JobExtraction
 from career_intelligence.cli import main
 from career_intelligence.collection.models import CollectionPreview, CollectionSnapshot, Posting
@@ -17,6 +18,7 @@ from career_intelligence.persistence.backup import copy_database
 from career_intelligence.persistence.sqlite import Store, get_revision, list_changes, list_jobs
 from career_intelligence.providers.fixture import FixtureProvider
 from career_intelligence.providers.ollama import OllamaProvider
+from career_intelligence.shared.evidence import source_span_hints
 from career_intelligence.workflows.extraction import extract_with_cache
 
 MODEL_REVISION = "a" * 64
@@ -106,6 +108,24 @@ def test_fixture_cache_survives_restart_and_revalidates_without_changing_source_
     assert second.result.extraction == first.result.extraction
     assert second.result.extraction.publication_date is None
     assert rows(path) == records and path.read_bytes() == database
+    assert list_jobs(path) == jobs and list_changes(path) == changes
+
+
+def test_prior_prompt_and_token_hint_entry_is_retained_but_not_reused(cached_job, monkeypatch):
+    _, path, _, _ = cached_job
+    jobs, changes = list_jobs(path), list_changes(path)
+    with monkeypatch.context() as previous:
+        previous.setattr(extraction, "PROMPT_VERSION", "job-extraction-v2")
+        previous.setattr(extraction, "SYSTEM_PROMPT", "Synthetic prior prompt contract")
+        previous.setattr(extraction, "source_passage_hints", source_span_hints)
+        old = invoke(cached_job)
+    old_rows = rows(path)
+    current = invoke(cached_job)
+    assert old.cache_status == "stored"
+    assert current.result.prompt_version == "job-extraction-v3"
+    assert current.cache_status == "stored" and current.cache_key != old.cache_key
+    assert current.result.provider_attempts == 1 and old_rows[0] in rows(path)
+    assert len(rows(path)) == 2 and invoke(cached_job).cache_status == "hit"
     assert list_jobs(path) == jobs and list_changes(path) == changes
 
 

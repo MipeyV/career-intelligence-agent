@@ -118,3 +118,6 @@ Ignored local artifacts are under `data/pilot/diagnostics-20261130T155254Z/`, wi
 isolated database and backup/restore copies. The baseline remains under
 `data/pilot/20261130T130033Z/`. Runtime data/logs and model results stay out of Git.
 Default tests/CI use synthetic inputs and mock transports only.
+
+The subsequent [prompt-v3 passage experiment](EXTRACTION-PASSAGES.md) changes the
+hint selection and prompt in a separate increment. This v2 record remains intact.

@@ -269,6 +269,17 @@ Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds
 
 ## 7. Trade-offs and deployment assumptions
 
+Extraction prompt v3 uses a separate shared source-passage selector: bounded
+sentence/line units are sampled across the description with at most one title and
+one location context passage. Two streaming passes keep candidate storage bounded;
+the selector adds no semantic categorization, source rewrite or provider behavior.
+Original fields, strict evidence validation and byte budgets remain authoritative.
+The legacy token helper stays in use for matching, preserving its prompt/input and
+private-cache contracts. Native extraction schema and result/outer/database
+versions stay unchanged; the new prompt, input and bound result schema invalidate
+prior extraction keys without deleting old rows or triggering inference. See
+[the passage-selection contract](docs/EXTRACTION-PASSAGES.md).
+
 The extraction-diagnostic increment adds a fixed-code provider-error reason and
 schema-2 extraction result with a nullable schema-1 diagnostic. Only known reasons
 and top-level extraction field names are exposed; unknown metadata/exception text

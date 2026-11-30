@@ -497,6 +497,35 @@ events and a matching backup/restore; assistant-authored labels still await huma
 review. The separate live trial produced two rejected extractions, not a model
 quality success.
 
+## Distributed extraction passages and bounded follow-up
+
+Implemented on `feat/extraction-description-hints` after user continuation.
+Extraction prompt v3 samples exact sentence/line passages across the description
+with a 512-code-point hint cap and at most one title/location hint each. Original
+source fields and strict whole-response validation remain authoritative, including
+valid quotes outside hints. Two streaming passes avoid retaining all candidates;
+input bytes/hashes and full cache bindings include the changed prompt/input.
+Native response and result/outer/database schema versions stay unchanged; old
+cache rows are retained. Matching keeps the legacy selector and its contracts.
+
+The same two public revisions gained ten description passages each under the
+unchanged 12-hint setting, versus zero/two description words before. A distinct
+two-call/4,096-output-token window ran on an isolated database copy with the same
+installed model, 2,048-token output cap and 60-second deadline. One response failed
+evidence validation in `required_qualifications`; the other timed out. Both charges
+remain, with no successful cache entry or quality improvement established.
+Original database hashes/budgets and source/decision tables were preserved, and
+backup/restore matched. Human source review remains pending. See
+[the selection contract and complete negative trial record](docs/EXTRACTION-PASSAGES.md).
+
+Offline validation: 1,130 base tests passed (three optional-provider modules
+skipped), and 1,203 passed with the approved Ollama extra; 22 cases were added.
+Ruff lint/format, source/wheel build and isolated base/extra wheel checks passed.
+Native response schema and legacy matching selector/source comparisons matched.
+The unchanged synthetic evaluator ran 16 cases with zero model calls, zero replay
+events and backup/restore equality; assistant-authored labels await human review.
+Default tests and CI perform no live inference.
+
 ## Phase 3: conditional LangGraph workflow and preparation
 
 The real-source operational pilot is recorded above; it does not satisfy
