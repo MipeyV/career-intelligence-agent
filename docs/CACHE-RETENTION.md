@@ -93,6 +93,9 @@ intentional deletion. Restoring an older backup can restore old cache entries as
 well; post-prune backups preserve the new cache and unchanged ledger. Keep all
 copies private and ignored. This command does not prune backups, raw source
 evidence, budget history or model proposals, nor enforce a total database-size cap.
+Use the separately selected [private-proposal retention command](MATCHING-RETENTION.md)
+to preview/delete a bounded batch of cached matching responses. Its cursors belong
+to that table; do not reuse them for this extraction-only command.
 
 SQL deletion is logical removal, not secure erasure or a physical disk-space
 guarantee. Old bytes can remain in SQLite free pages, journals, filesystem history

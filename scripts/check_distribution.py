@@ -137,7 +137,14 @@ def main() -> None:
             "fixture=fixture, limits=config.settings.matching_proposals)); "
             "assert first.cache_status == 'stored' and second.cache_status == 'hit'; "
             "assert second.result.provider_attempts == 0 and second.result.fixture_reads == 1; "
-            "assert second.result.draft_review['reviewed_by'] is None"
+            "assert second.result.draft_review['reviewed_by'] is None; "
+            "from career_intelligence.persistence.cache_retention import prune_matching_proposals; "
+            "private_preview = prune_matching_proposals(path, request); "
+            "assert private_preview.cache_kind == 'matching_proposals'; "
+            "assert private_preview.eligible == 1 and private_preview.deleted == 0; "
+            "assert prune_matching_proposals(path, apply_request).deleted == 1; "
+            "assert prune_matching_proposals(path, request).scanned == 0; "
+            "assert get_revision(path, job['id']) == revision"
         )
         run(str(python), "-c", cache_smoke, cwd=directory, env=env)
         retention_help = run(
@@ -151,6 +158,17 @@ def main() -> None:
             env=env,
         )
         assert "--apply" in retention_help and "--after-key" in retention_help
+        private_retention_help = run(
+            str(python),
+            "-c",
+            entry_point_script,
+            "cache",
+            "prune-matching",
+            "--help",
+            cwd=directory,
+            env=env,
+        )
+        assert "--apply" in private_retention_help and "--after-key" in private_retention_help
         budget_help = run(
             str(python),
             "-c",

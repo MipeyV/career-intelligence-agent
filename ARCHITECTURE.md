@@ -258,6 +258,18 @@ Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds
 
 ## 7. Trade-offs and deployment assumptions
 
+Increment 2.5f adds `cache prune-matching` as an explicitly selected private-table
+operation. Both retention entry points use the same bounded metadata/transaction
+implementation with internal fixed table selection. No SQL identifier comes from
+content or CLI arguments. The extraction report stays unchanged; private reports
+add `cache_kind: matching_proposals`. Preview/apply, exclusive cutoff, strict
+metadata checks, fresh selection and keyset continuation retain their semantics.
+The private path reads only keys/timestamps and changes only matching-cache rows;
+source data, extraction cache, running collection state and quota/usage remain
+intact. Schema 7 is unchanged; older schemas without that table remain empty/read-only
+for this operation. No recovery/migration, inference, refund or physical-erasure
+claim is introduced. See [the private-retention contract](docs/MATCHING-RETENTION.md).
+
 Increment 2.5e adds a separate opt-in cache for potentially private matching
 proposals. A small workflow wraps the provider protocol; the matching service
 accepts a provider decorator and still imports no persistence/workflow package.

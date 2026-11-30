@@ -1,4 +1,4 @@
-"""Explicit bounded retention of derived extraction responses only."""
+"""Explicit bounded retention of separately selected derived responses."""
 
 import re
 from datetime import UTC, datetime
@@ -51,3 +51,7 @@ class CachePruneReport(StructuredModel):
     deleted: BatchCount
     has_more: bool
     next_cursor: Digest | None
+
+
+class MatchingCachePruneReport(CachePruneReport):
+    cache_kind: Literal["matching_proposals"] = "matching_proposals"
