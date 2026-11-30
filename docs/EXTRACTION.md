@@ -44,6 +44,10 @@ separate. See the [cache](EXTRACTION-CACHE.md), [budget](INFERENCE-BUDGETS.md) a
 
 ## What is validated
 
+Use [source-reference preparation](EXTRACTION-REVIEW.md) to export and validate a
+separate annotation document for later evaluation. This does not run extraction,
+approve a model response or automatically establish human-reviewed ground truth.
+
 The provider receives a fixed system instruction, the output JSON schema and a JSON
 object containing the posting's `title`, `location`, `description` and derived
 `span_hints`. Candidate

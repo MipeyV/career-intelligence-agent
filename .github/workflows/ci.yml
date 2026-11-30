@@ -76,6 +76,8 @@ jobs:
         run: uv run --locked --offline python scripts/evaluate.py
       - name: Check offline extraction CLI availability
         run: uv run --locked --offline career-intelligence jobs extract --help
+      - name: Check source-only reference review CLI without inference
+        run: uv run --locked --offline career-intelligence jobs extraction-review --help
       - name: Check explicit cache retention CLI without deletion
         run: uv run --locked --offline career-intelligence cache prune --help
       - name: Check explicit private cache retention CLI without deletion

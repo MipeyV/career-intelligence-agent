@@ -101,3 +101,35 @@ def test_proposal_unicode_round_trips_with_and_without_cache(
         result = legacy_cli(*args, cwd=tmp_path)
         assert result.returncode == 0
         assert json.loads(result.stdout)["cache_status"] == "hit"
+
+
+def test_reference_export_survives_cp1252_without_changing_source(
+    config_files, repository_root, tmp_path
+):
+    settings = config_files[0]
+    fixture = json.loads(
+        (repository_root / "tests/fixtures/greenhouse/initial.json").read_text(encoding="utf-8")
+    )
+    fixture["jobs"][0]["title"] = TEXT
+    path = tmp_path / "unicode-source.json"
+    path.write_text(json.dumps(fixture, ensure_ascii=False), encoding="utf-8")
+    collected = legacy_cli(
+        "collect", "--config", str(settings), "--fixture", str(path), "--persist", cwd=tmp_path
+    )
+    assert collected.returncode == 0
+    database = load_configuration(settings).settings.database_path
+    job = next(row for row in list_jobs(database) if row["payload"]["title"] == TEXT)
+    before = database.read_bytes()
+    result = legacy_cli(
+        "jobs",
+        "extraction-review",
+        "--config",
+        str(settings),
+        "--job-id",
+        job["id"],
+        "--template",
+        cwd=tmp_path,
+    )
+    assert result.returncode == 0 and not result.stderr and result.stdout.isascii()
+    assert json.loads(result.stdout)["source"]["title"] == TEXT
+    assert database.read_bytes() == before

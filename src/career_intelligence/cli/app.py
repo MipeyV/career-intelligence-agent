@@ -42,6 +42,10 @@ from career_intelligence.analysis.matching.service import (
     matching_template,
 )
 from career_intelligence.cli.cache import add_cache_commands, run_cache_command
+from career_intelligence.cli.extraction_review import (
+    add_extraction_review_command,
+    run_extraction_review,
+)
 from career_intelligence.cli.presentation import change_table, job_table
 from career_intelligence.collection.service import preview
 from career_intelligence.config import load_configuration
@@ -121,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     jobs_parser = commands.add_parser("jobs", help="Inspect persisted opportunities")
     jobs_commands = jobs_parser.add_subparsers(dest="jobs_command", required=True)
+    add_extraction_review_command(jobs_commands)
     jobs_list = jobs_commands.add_parser("list", help="List current job revisions as JSON")
     jobs_list.add_argument("--config", type=Path, required=True)
     jobs_list.add_argument("--limit", type=int, default=100)
@@ -280,6 +285,9 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"event": "database_restored", **restored}))
             return 0
         loaded = load_configuration(args.config)
+        if args.command == "jobs" and args.jobs_command == "extraction-review":
+            print(json.dumps(run_extraction_review(args, loaded)))
+            return 0
         if args.command == "cache":
             print(
                 json.dumps(

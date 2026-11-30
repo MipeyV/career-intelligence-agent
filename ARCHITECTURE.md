@@ -36,6 +36,7 @@ src/career_intelligence/
     cli/
         __init__.py           # stable career_intelligence.cli:main entry point
         app.py                # argparse commands and orchestration
+        extraction_review.py  # read-only source reference export/validation composition
         cache.py              # explicit cache-retention argument/result composition
         presentation.py       # terminal tables
     collection/
@@ -54,6 +55,7 @@ src/career_intelligence/
     analysis/
         filtering.py          # conservative deterministic discovery filters
         extraction.py         # quoted extraction validation and provider-neutral orchestration
+        extraction_review.py  # bound local reference documents; no provider or scoring
         eligibility.py        # locally reviewed requirements and scoped assessment
         matching/
             service.py        # reviewed dimensions, evidence and deterministic aggregation
@@ -268,6 +270,16 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
 
 ## 7. Trade-offs and deployment assumptions
+
+Source-reference preparation adds `analysis/extraction_review.py` and a small
+CLI composition module. Schema-1 documents bind the exact source/native schema
+and retain unknown fields plus explicit annotation provenance. All passages/facts
+are checked before reporting pending or declared review; declarations never
+authenticate a human or prove semantics. References are independent of candidate,
+prompt/model and hint settings, and do not feed scoring or analysis automatically.
+The command reads one revision without writers, migrations, providers, caches or
+budget changes. No benchmark metrics, dependency or infrastructure is introduced.
+See [the reference preparation guide](docs/EXTRACTION-REVIEW.md).
 
 Extraction prompt v3 uses a separate shared source-passage selector: bounded
 sentence/line units are sampled across the description with at most one title and
