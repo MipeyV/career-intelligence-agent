@@ -596,6 +596,45 @@ ran 16 cases with zero model calls, zero replay events and backup/restore equali
 its assistant-authored labels still await independent human review. This remains
 a Phase 2 review aid; broader semantic/model and Phase 6 evaluations are pending.
 
+## Experimental quote-ID wire contract (fixtures only)
+
+Implemented on `feat/quote-id-extraction-contract` after user continuation.
+`jobs quote-extraction --catalog` exports a source-bound catalog, wire schema and
+all-unknown template. The separate `--response-fixture` mode accepts only known
+quote IDs under the exact catalog hash. Code resolves selected text/offsets from
+validated entries rather than repairing arbitrary native quotations or asking for
+offset calculation. The catalog binds job/revision/fingerprint/full source and
+ordered unique entries; every entry is checked, even if not selected.
+
+Wire schema/prompt `job-quote-ids-v1` stay separate from the legacy native mode.
+Unknown/stale/duplicate-within-field IDs, wrong types, malformed/missing/extra/
+reviewer/score fields reject the whole output. Null and explicit-empty states
+remain distinct. Resolved facts have unknown confidence, mandatory review and
+null reviewer/date; selected categories/empty claims remain semantically unverified.
+Snapshot/input/single-read/byte/request/wire/resolved-schema/runtime provenance,
+safe diagnostics and original cancellation identity are preserved. No inference,
+cache, budget, migration, collection recovery or dependency is added. Existing
+native/prompt/cache/reference/filter/matching contracts remain unchanged.
+
+The synthetic demonstration resolved an assistant-selected ID exactly, rejected
+an unknown ID and wrong catalog, and passed the resolved member through the old
+native validator while retaining a pending reference. Three public catalogs were
+exported with 12 quotes each and no fixture read/model call. Four database hashes
+and three real reference files were preserved; backup/restore matched. Human
+annotation and model compatibility/quality remain pending. See
+[the contract and demonstration](docs/QUOTE-EXTRACTION.md). This is an experimental
+Phase 2 contract, not live validation or advancement of the Phase 3/6 gates.
+
+Verification passed 1,295 base tests (three optional-provider modules skipped) and
+1,368 with the approved Ollama extra, including 86 added cases. Ruff lint/format,
+offline source/wheel builds and isolated base/extra wheel checks passed. Coverage
+includes every field/unknown reference, metadata/schema/cardinality/source bounds,
+Unicode/CP1252, empty catalog/set handling, mutation across awaits, safe failures,
+cancellation and unchanged SQLite bytes. The unchanged 16-case synthetic evaluator
+made zero model calls/replay events and matched backup/restore. Test expectations
+remain assistant-authored, not independently reviewed model-quality annotations.
+CI adds help and installed-wheel fixture resolution without live inference.
+
 ## Phase 3: conditional LangGraph workflow and preparation
 
 The real-source operational pilot is recorded above; it does not satisfy
