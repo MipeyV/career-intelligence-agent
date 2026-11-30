@@ -41,8 +41,12 @@ uv run --locked --offline career-intelligence jobs extract --config conf/cache-d
 The first successful invocation reports `cache_status: stored`; repeat it to get
 `hit`. The cached mode emits a version-1 envelope with `cache_key`, the declared
 `model_revision` (null for fixtures), `cache_status` and the normal extraction
-`result`. Without `--cache` and without a configured inference budget, the existing
-top-level extraction output remains unchanged and the command does not write to SQLite.
+`result`. That nested result now uses extraction schema 2 with safe diagnostics;
+the cache envelope stays version 1. Without `--cache` and without a configured
+inference budget, the command emits that normal top-level result and does not write
+to SQLite. Full result-schema binding means older keys do not match this version;
+old entries stay retained without automatic refresh or inference. See
+[the diagnostic compatibility notes](EXTRACTION-DIAGNOSTICS.md).
 Configured Ollama budgets add an outer budget envelope and persist reservations
 only on misses/refreshes, never on hits. See [the budget guide](INFERENCE-BUDGETS.md).
 

@@ -466,6 +466,37 @@ integration tests passed. Hosted Windows/Ubuntu base/extra CI checks the PR with
 live source/model requests. The real pilot is recorded separately from synthetic
 validation; both source-only inference failures and pending human review are retained.
 
+## Safe diagnostics and a controlled output-budget trial
+
+Implemented on `feat/extraction-diagnostics-trial` after explicit user selection.
+Extraction result schema 2 adds fixed safe reasons for completion/JSON/schema/
+evidence/cache failures, exposing only a known top-level field for evidence
+mismatches. Unknown provider metadata and exception/model text remain hidden.
+Original cancellation identity, counters, cleanup, whole-output rejection and
+matching contracts are preserved. Native extraction schema/prompt were compared
+against the baseline and matched; source-cache keys change through result-schema
+binding without database migration or automatic refresh.
+
+The same two public pilot revisions were extracted once each with the same model,
+prompt, hints and 60-second deadline, increasing only the output cap from 1,024 to
+2,048 tokens. A separately explicit two-call/4,096-output-token window ran in an
+isolated copy; the original database hash, sources and prior charges were verified
+unchanged. Both new responses passed JSON/schema then failed evidence validation
+in `required_qualifications`, with 1,255/1,056 reported output tokens. Both charges
+remain, zero extraction was cached, and backup/restore matched. Initial failure
+causes remain unknown rather than being relabeled. Hint coverage was 0/2 initial
+description words; this is a prospective input-improvement hypothesis, not a proven
+cause or repaired response. See [docs/EXTRACTION-DIAGNOSTICS.md](docs/EXTRACTION-DIAGNOSTICS.md).
+
+Validation: Ruff lint/format passed; the offline base suite passed 1,108 tests
+(three optional-provider modules skipped), and the approved Ollama variant passed
+1,181 tests. Forty added cases cover safe diagnostics and rejection boundaries.
+Source/wheel build and isolated wheel checks passed with and without the extra.
+The unchanged synthetic evaluator ran 16 cases with zero model calls, zero replay
+events and a matching backup/restore; assistant-authored labels still await human
+review. The separate live trial produced two rejected extractions, not a model
+quality success.
+
 ## Phase 3: conditional LangGraph workflow and preparation
 
 The real-source operational pilot is recorded above; it does not satisfy

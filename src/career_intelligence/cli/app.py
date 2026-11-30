@@ -500,7 +500,20 @@ def main(argv: list[str] | None = None) -> int:
                 _print_inference(result, budget)
             if result.status != "complete":
                 print(
-                    json.dumps({"event": "extraction_failed", "status": result.status}),
+                    json.dumps(
+                        {
+                            "event": "extraction_failed",
+                            "status": result.status,
+                            **(
+                                {
+                                    "reason": result.diagnostic.reason,
+                                    "field": result.diagnostic.field,
+                                }
+                                if result.diagnostic is not None
+                                else {}
+                            ),
+                        }
+                    ),
                     file=sys.stderr,
                 )
             return 0 if result.status == "complete" else 1

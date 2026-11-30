@@ -72,6 +72,28 @@ def mock_local(monkeypatch, response=None):
     return OllamaProvider(OllamaSettings(model="synthetic-model"), ExtractionLimits()), calls
 
 
+@pytest.mark.parametrize(
+    "damage,reason", [("response", "cache_integrity"), ("table", "cache_unavailable")]
+)
+def test_cache_diagnostics_are_distinct_and_never_invoke_provider(
+    damage, reason, cached_job, monkeypatch
+):
+    provider, calls = mock_local(monkeypatch)
+    first = invoke(cached_job, provider=provider, model_revision=MODEL_REVISION)
+    assert first.cache_status == "stored"
+    path = cached_job[1]
+    with sqlite3.connect(path) as connection:
+        if damage == "response":
+            connection.execute("UPDATE extraction_cache SET response='PRIVATE_CORRUPTION'")
+        else:
+            connection.execute("DROP TABLE extraction_cache")
+    before = path.read_bytes()
+    result = invoke(cached_job, provider=provider, model_revision=MODEL_REVISION)
+    assert result.result.diagnostic.reason == reason and result.result.provider_attempts == 0
+    assert result.result.extraction is None and len(calls) == 1 and path.read_bytes() == before
+    assert "PRIVATE_" not in result.model_dump_json()
+
+
 def test_fixture_cache_survives_restart_and_revalidates_without_changing_source_state(cached_job):
     _, path, _, _ = cached_job
     jobs, changes = list_jobs(path), list_changes(path)

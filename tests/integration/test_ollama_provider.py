@@ -75,6 +75,56 @@ def run(handler, *, limits=None, settings=None):
     return result, transport
 
 
+@pytest.mark.parametrize(
+    "updates,reason",
+    [
+        ({"done_reason": "length"}, "generation_length"),
+        ({"done_reason": None}, "generation_incomplete"),
+        ({"done_reason": "PRIVATE_UNTRUSTED_REASON"}, "generation_incomplete"),
+        (
+            {
+                "message": {
+                    "role": "assistant",
+                    "content": "{}",
+                    "tool_calls": [{"function": {"name": "PRIVATE_TOOL", "arguments": {}}}],
+                }
+            },
+            "tool_calls",
+        ),
+    ],
+)
+def test_fixed_provider_diagnostics_survive_real_sdk_without_raw_metadata(updates, reason):
+    async def handler(request):
+        return httpx.Response(
+            200, json=local_info() if request.url.path == "/api/show" else chat_response(**updates)
+        )
+
+    result, transport = run(handler)
+    assert result.status == "invalid_output" and result.diagnostic.reason == reason
+    assert result.extraction is None and transport.closed
+    assert "PRIVATE_" not in result.model_dump_json()
+
+
+def test_provider_non_text_diagnostic_keeps_content_private(monkeypatch):
+    from langchain_core.messages import AIMessage
+    from langchain_ollama import ChatOllama
+
+    async def reply(self, *args, **kwargs):
+        return AIMessage(
+            content=[{"type": "text", "text": "PRIVATE_CONTENT"}],
+            response_metadata={"done_reason": "stop"},
+        )
+
+    monkeypatch.setattr(ChatOllama, "ainvoke", reply)
+
+    async def handler(request):
+        return httpx.Response(200, json=local_info())
+
+    result, transport = run(handler)
+    assert result.diagnostic.reason == "non_text" and transport.closed
+    assert "PRIVATE_CONTENT" not in result.model_dump_json()
+
+
 def test_real_langchain_adapter_uses_native_schema_without_tracing_credentials_or_tools(
     monkeypatch,
 ):

@@ -152,7 +152,12 @@ def test_invalid_response_fixtures_are_safe_and_keep_jobs_available(
     )
     output = capsys.readouterr()
     assert json.loads(output.out)["status"] == expected
-    assert json.loads(output.err) == {"event": "extraction_failed", "status": expected}
+    diagnostic = {"invalid-utf8": "encoding_invalid", "invalid-json": "json_invalid"}.get(kind)
+    assert json.loads(output.err) == {
+        "event": "extraction_failed",
+        "status": expected,
+        **({"reason": diagnostic, "field": None} if diagnostic else {}),
+    }
     assert "DO_NOT_ECHO" not in output.out + output.err
     assert "private-response" not in output.out + output.err
     assert path.read_bytes() == before

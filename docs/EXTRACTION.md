@@ -30,7 +30,10 @@ numbers, unavailable revisions and unsupported database schemas are refused.
 
 The command emits versioned JSON with the job ID, revision, source fingerprint,
 input SHA-256, prompt version, provider name, configured model (null for fixtures),
-attempt count, status and extraction.
+attempt count, status and extraction. Result schema 2 adds a nullable fixed-code
+`diagnostic`; JSON/schema/evidence/provider failures are distinguished without raw
+response text or untrusted error paths. See [the diagnostic contract and controlled
+trial](EXTRACTION-DIAGNOSTICS.md). The native model response/prompt stay unchanged.
 Default fixture replay writes no analysis, source revision, decision or event to SQLite.
 Optional cache use stores derived responses, and configured Ollama inference budgets
 store conservative reservations and nullable provider-reported counters in a

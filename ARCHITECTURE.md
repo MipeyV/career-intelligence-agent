@@ -269,6 +269,17 @@ Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds
 
 ## 7. Trade-offs and deployment assumptions
 
+The extraction-diagnostic increment adds a fixed-code provider-error reason and
+schema-2 extraction result with a nullable schema-1 diagnostic. Only known reasons
+and top-level extraction field names are exposed; unknown metadata/exception text
+are never echoed. Completion, JSON, response shape and source evidence retain
+separate validation boundaries and whole-response rejection. The native model
+response schema/prompt and matching outputs remain unchanged. Existing extraction
+cache keys invalidate through full result-schema binding, without migration or
+automatic refresh. A new explicit trial window on a copied database tested a
+larger output cap while preserving initial charges and source data; both responses
+failed evidence validation. See [the diagnostics and trial record](docs/EXTRACTION-DIAGNOSTICS.md).
+
 Increment 2.5f adds `cache prune-matching` as an explicitly selected private-table
 operation. Both retention entry points use the same bounded metadata/transaction
 implementation with internal fixed table selection. No SQL identifier comes from

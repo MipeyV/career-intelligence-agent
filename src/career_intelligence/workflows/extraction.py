@@ -9,7 +9,11 @@ from pathlib import Path
 from typing import Literal
 
 from career_intelligence.analysis import extraction
-from career_intelligence.analysis.extraction import ExtractionResult, extract_revision
+from career_intelligence.analysis.extraction import (
+    ExtractionDiagnostic,
+    ExtractionResult,
+    extract_revision,
+)
 from career_intelligence.config import ExtractionLimits
 from career_intelligence.persistence.extraction_cache import (
     InvalidCacheEntry,
@@ -190,6 +194,16 @@ async def extract_with_cache(
     )
     if wrapped.status == "hit" and result.status != "complete":
         wrapped.status = "rejected"
+    elif wrapped.status in {"rejected", "unavailable"}:
+        result = result.model_copy(
+            update={
+                "diagnostic": ExtractionDiagnostic(
+                    reason="cache_integrity"
+                    if wrapped.status == "rejected"
+                    else "cache_unavailable"
+                )
+            }
+        )
     if result.status == "complete" and wrapped.response is not None:
         try:
             wrapped.status = save_extraction(

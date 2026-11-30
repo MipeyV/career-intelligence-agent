@@ -140,6 +140,12 @@ def test_usage_survives_rejected_content_without_accepting_any_extracted_facts(m
     limits = ExtractionLimits(max_output_bytes=1) if mode == "output_limit" else ExtractionLimits()
     result, report, usage, transport = run(setup(tmp_path, response, limits=limits))
     assert result.status != "complete" and result.extraction is None and transport.closed
+    reason = {
+        "invalid_text": "json_invalid",
+        "truncated": "generation_length",
+        "tools": "tool_calls",
+    }.get(mode)
+    assert (result.diagnostic.reason if result.diagnostic else None) == reason
     assert report.actual_input_tokens == 10 and report.actual_output_tokens == 5
     assert usage.provider_reported_output_tokens == 5 and usage.output_tokens_reserved == 4096
 
