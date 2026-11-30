@@ -33,8 +33,10 @@ input SHA-256, prompt version, provider name, configured model (null for fixture
 attempt count, status and extraction.
 Default fixture replay writes no analysis, source revision, decision or event to SQLite.
 Optional cache use stores derived responses, and configured Ollama inference budgets
-store conservative reservations; source facts/decisions remain separate. See the
-[cache](EXTRACTION-CACHE.md) and [budget](INFERENCE-BUDGETS.md) contracts.
+store conservative reservations and nullable provider-reported counters in a
+version-2 budget envelope; source facts/decisions and extraction schemas remain
+separate. See the [cache](EXTRACTION-CACHE.md), [budget](INFERENCE-BUDGETS.md) and
+[provider-usage](PROVIDER-USAGE.md) contracts. Usage never establishes fact validity.
 
 ## What is validated
 

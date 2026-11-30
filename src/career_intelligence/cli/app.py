@@ -70,7 +70,7 @@ def _print_inference(result, budget):
     print(
         json.dumps(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "budget": budget.report.model_dump(mode="json"),
                 "result": result.model_dump(mode="json"),
             }
@@ -270,10 +270,10 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 json.dumps(
                     {
-                        "schema_version": 1,
+                        "schema_version": 2,
                         "usage": usage.model_dump(mode="json"),
-                        "actual_input_tokens": None,
-                        "actual_output_tokens": None,
+                        "actual_input_tokens": usage.provider_reported_input_tokens,
+                        "actual_output_tokens": usage.provider_reported_output_tokens,
                         "actual_cost": None,
                     }
                 )

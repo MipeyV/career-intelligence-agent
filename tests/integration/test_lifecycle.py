@@ -190,7 +190,7 @@ def test_migrate_version_one_preserves_jobs(tmp_path):
     assert len(list_jobs(path)) == 3
     assert list_changes(path) == []
     with sqlite3.connect(path) as connection:
-        assert connection.execute("SELECT version FROM schema_version").fetchone() == (5,)
+        assert connection.execute("SELECT version FROM schema_version").fetchone() == (6,)
 
 
 def test_source_failure_rolls_back_events_and_presence(tmp_path, monkeypatch):

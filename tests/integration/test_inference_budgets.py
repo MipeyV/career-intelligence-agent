@@ -573,7 +573,8 @@ def test_damaged_budget_rows_cannot_grant_more_attempts(damage, budget_job, monk
         else:
             for identifier in ("manual-a", "manual-b"):
                 connection.execute(
-                    "INSERT INTO inference_reservations "
+                    "INSERT INTO inference_reservations (id, window_id, kind, request_sha256, "
+                    "output_tokens, status, reserved_at, finished_at) "
                     "SELECT ?, window_id, kind, request_sha256, output_tokens, status, "
                     "reserved_at, finished_at FROM inference_reservations LIMIT 1",
                     (identifier,),

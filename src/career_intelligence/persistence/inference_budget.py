@@ -9,8 +9,14 @@ from sqlalchemy import func, inspect, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from career_intelligence.config import InferenceBudgetPolicy
+from career_intelligence.persistence.provider_usage import (
+    usage_from_row,
+    usage_totals,
+    usage_values,
+)
 from career_intelligence.persistence.sqlite import (
     INFERENCE_TABLES,
+    USAGE_COLUMNS,
     StorageError,
     Store,
     _check_schema,
@@ -22,12 +28,16 @@ from career_intelligence.persistence.sqlite import (
 )
 from career_intelligence.shared.hashing import canonical_hash
 from career_intelligence.shared.inference_budget import BudgetCharge, BudgetUsage
+from career_intelligence.shared.provider_usage import ProviderUsage
 
 
-def _usage(connection, row, policy: InferenceBudgetPolicy) -> BudgetUsage:
+def _usage(
+    connection, row, policy: InferenceBudgetPolicy, *, has_usage: bool = True
+) -> BudgetUsage:
     policy_hash = canonical_hash(policy.model_dump(mode="json"))
     stored = policy
     calls, tokens = 0, 0
+    reported = {}
     if row is not None:
         stored = InferenceBudgetPolicy.model_validate(
             {
@@ -46,6 +56,8 @@ def _usage(connection, row, policy: InferenceBudgetPolicy) -> BudgetUsage:
         ).one()
         if calls > stored.max_calls or tokens > stored.max_reserved_output_tokens:
             raise StorageError("Inference budget ledger exceeds its recorded policy")
+        if has_usage:
+            reported = usage_totals(connection, policy.window_id, calls)
     return BudgetUsage(
         window_id=policy.window_id,
         policy_sha256=row["policy_sha256"] if row else policy_hash,
@@ -58,6 +70,7 @@ def _usage(connection, row, policy: InferenceBudgetPolicy) -> BudgetUsage:
         else "policy_mismatch"
         if row["policy_sha256"] != policy_hash
         else "active",
+        **reported,
     )
 
 
@@ -76,6 +89,14 @@ def read_budget(path: Path, policy: InferenceBudgetPolicy) -> BudgetUsage:
                 return _usage(None, None, policy)
             if present != {table.name for table in INFERENCE_TABLES}:
                 raise StorageError("Inference budget schema is incomplete")
+            version = connection.scalar(select(schema.c.version))
+            columns = {
+                column["name"]
+                for column in inspect(connection).get_columns("inference_reservations")
+            }
+            has_usage = version == 6
+            if has_usage and not {name for name, _ in USAGE_COLUMNS} <= columns:
+                raise StorageError("Inference usage schema is incomplete")
             row = (
                 connection.execute(
                     select(inference_windows).where(inference_windows.c.id == policy.window_id)
@@ -83,7 +104,7 @@ def read_budget(path: Path, policy: InferenceBudgetPolicy) -> BudgetUsage:
                 .mappings()
                 .first()
             )
-            return _usage(connection, row, policy)
+            return _usage(connection, row, policy, has_usage=has_usage)
     except (SQLAlchemyError, sqlite3.Error, OSError, ValueError, TypeError):
         raise StorageError("Cannot read inference budget") from None
     finally:
@@ -165,28 +186,35 @@ def finish_reservation(
     outcome: str,
     *,
     finished_at: datetime | None = None,
+    usage: ProviderUsage | None = None,
 ) -> None:
     if outcome not in {"returned", "failed", "cancelled"} or not path.is_file():
         raise StorageError("Invalid inference reservation completion")
     try:
         stamp = _timestamp(finished_at or datetime.now(UTC))
         with Store(path, recover_collection=False) as store, store.engine.begin() as connection:
-            statement = select(inference_reservations.c.status).where(
+            values = usage_values(usage)
+            statement = select(inference_reservations).where(
                 inference_reservations.c.id == reservation_id,
                 inference_reservations.c.window_id == window_id,
             )
-            status = connection.scalar(statement)
+            row = connection.execute(statement).mappings().first()
+            status = row["status"] if row else None
             if status == outcome:
+                if usage is not None and usage_from_row(row) != usage:
+                    raise StorageError("Inference usage is already recorded and immutable")
                 return
             if status != "reserved":
                 raise StorageError("Inference reservation is missing or already completed")
+            if usage_from_row(row) is not None:
+                raise StorageError("Unfinished inference reservation already contains usage")
             connection.execute(
                 inference_reservations.update()
                 .where(
                     inference_reservations.c.id == reservation_id,
                     inference_reservations.c.window_id == window_id,
                 )
-                .values(status=outcome, finished_at=stamp)
+                .values(status=outcome, finished_at=stamp, **values)
             )
     except (SQLAlchemyError, sqlite3.Error, OSError, ValueError, TypeError):
         raise StorageError("Cannot record inference completion") from None

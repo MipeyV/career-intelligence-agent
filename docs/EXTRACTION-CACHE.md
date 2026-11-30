@@ -9,8 +9,9 @@ model quality. Extraction still cannot modify source facts or candidate profiles
 Only source-only extraction is supported in this increment. Matching proposals,
 reviewed assessments, rankings and compensation are not cached. Per-request limits
 remain enforced; configured [inference reservations](INFERENCE-BUDGETS.md) now bound
-shared attempt slots and requested output ceilings. Actual token/cost accounting
-remains planned.
+shared attempt slots and requested output ceilings. Separate
+[provider observations](PROVIDER-USAGE.md) can record current attempts; cache hits
+never replay or charge historical counters. Cost remains unknown.
 
 ## Disposable offline example
 
@@ -115,8 +116,9 @@ stored only after successful validation; raw failed responses and provider diagn
 are not retained. Keep runtime databases/backups ignored and private. There is no
 encryption, automatic expiry, pruning or total database-size cap in this increment.
 
-Version-3/4 databases stay readable by source queries and unbudgeted uncached
-extraction without an implicit write. The current schema is 5, adding separate budget
+Version-3/4/5 databases stay readable by source queries and unbudgeted uncached
+extraction without an implicit write. The current schema is 6, adding nullable
+provider observations to separate budget
 tables after the schema-4 cache table. A cache save, eligible budget reservation or
 normal collection writer migrates additively. Version-1/2 databases still require
 their normal writer migration.
@@ -150,5 +152,5 @@ exit 2. Cache diagnostics never contain raw responses or request text.
 
 Validation uses public synthetic fixtures and mocked local providers. Default CI
 performs no live source/model calls. Independent annotation review, real-world model
-quality, actual token/price accounting, retention and caching of private-profile
+quality, pricing, retention and caching of private-profile
 analyses remain pending. Shared reservation budgets are implemented separately.
