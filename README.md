@@ -13,6 +13,10 @@ dashboard** with search, filters, pagination, details and source freshness. Prof
 CV editing and application tracking remain planned. See the
 [dashboard guide](docs/DASHBOARD.md) and [product delivery plan](docs/PRODUCT-PLAN.md)
 for the implemented slice and release criteria. Profile/search editing is next.
+P1b now restores supported source headings/lists/bold without changing offer text
+and adds free-order, accent-insensitive word search alongside legacy phrase search.
+This remains lexical search, with no semantic model or automatic synonym expansion.
+See [description and search behavior](docs/READABILITY-SEARCH.md).
 The June 2027 school-year horizon is a planning input, not a
 verified qualification or employment availability date.
 

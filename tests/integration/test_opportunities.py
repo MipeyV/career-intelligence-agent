@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from career_intelligence.collection.models import CollectionPreview
 from career_intelligence.persistence.sqlite import Store
+from career_intelligence.shared.html import description_text
 from career_intelligence.shared.opportunities import OpportunityQuery, OpportunityReadError
 from career_intelligence.workflows.opportunities import application_link, opportunities
 
@@ -208,3 +209,44 @@ def test_invalid_description_types_fail_without_coercing_facts(dashboard_workspa
         )
     with pytest.raises(OpportunityReadError):
         opportunities(loaded, OpportunityQuery())
+
+
+@pytest.mark.parametrize(
+    "search,total", [("engineer research", 34), ("ingenieur etudes", 1), ("Paris Engineer", 34)]
+)
+def test_word_search_counts_and_pagination_are_consistent(dashboard_workspace, search, total):
+    loaded = dashboard_workspace[1]
+    before = loaded.settings.database_path.read_bytes()
+    result = opportunities(
+        loaded, OpportunityQuery(search=search, search_mode="words", page_size=1)
+    )
+    assert result.total == total and len(result.items) == 1
+    assert sum(result.decisions.values()) == total
+    assert loaded.settings.database_path.read_bytes() == before
+
+
+@pytest.mark.parametrize("compatible", [True, False])
+def test_formatting_is_revision_bound_and_never_exposes_raw_content(
+    dashboard_workspace, compatible
+):
+    loaded = dashboard_workspace[1]
+    markup = (
+        "<h2>Requirements</h2><ul><li><b>Python</b> required.</li></ul>"
+        "<script>PRIVATE_SCRIPT</script>"
+    )
+    canonical = description_text(markup) if compatible else "Other revision text"
+    with sqlite3.connect(loaded.settings.database_path) as con:
+        con.execute(
+            "UPDATE job_revisions SET payload=json_set(payload,'$.description',?), "
+            "raw_record=json_set(raw_record,'$.content',?)",
+            (canonical, markup),
+        )
+    before = loaded.settings.database_path.read_bytes()
+    page = opportunities(loaded, OpportunityQuery())
+    assert all(
+        item.description_view.origin == ("source_markup" if compatible else "plain_text")
+        for item in page.items
+    )
+    assert all(item.source_html is None for item in page.items)
+    assert "PRIVATE_" not in page.model_dump_json()
+    assert loaded.settings.database_path.read_bytes() == before

@@ -4,7 +4,7 @@ import unicodedata
 from pathlib import Path
 
 from pydantic import ValidationError
-from sqlalchemy import case, func, select
+from sqlalchemy import LargeBinary, case, cast, func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from career_intelligence.analysis.filtering import FILTER_VERSION, FilterDecision
@@ -27,6 +27,7 @@ from career_intelligence.shared.opportunities import (
     OpportunityReason,
     SourceHealth,
 )
+from career_intelligence.shared.search import word_matcher
 
 
 def _fold(value):
@@ -111,6 +112,9 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
         with engine.connect() as connection:
             raw = connection.connection.driver_connection
             raw.create_function("dashboard_fold", 1, _fold, deterministic=True)
+            raw.create_function(
+                "dashboard_words", 1, word_matcher(query.search), deterministic=True
+            )
             # Bound expensive scans independently of result/page limits (5M VM instructions).
             remaining = 5000
 
@@ -142,6 +146,8 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
             def value(field):
                 return func.json_extract(revisions.c.payload, "$." + field)
 
+            source_html = func.json_extract(revisions.c.raw_record, "$.content")
+
             statement = (
                 select(
                     jobs.c.id.label("job_id"),
@@ -156,6 +162,14 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
                     filter_decisions.c.details.label("filter_details"),
                     func.substr(value("description"), 1, 100000).label("description"),
                     func.json_type(revisions.c.payload, "$.description").label("description_type"),
+                    case(
+                        (
+                            (value("source_provider") == "greenhouse")
+                            & (func.json_type(revisions.c.raw_record, "$.content") == "text")
+                            & (func.length(cast(source_html, LargeBinary)) <= 300000),
+                            source_html,
+                        )
+                    ).label("source_html"),
                     (func.coalesce(func.length(value("description")), 0) > 100000).label(
                         "description_truncated"
                     ),
@@ -174,16 +188,19 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
                 )
             )
             if query.search:
-                expression = func.dashboard_fold(
+                haystack = (
                     func.coalesce(value("title"), "")
                     + " "
                     + func.coalesce(value("company"), "")
                     + " "
                     + func.coalesce(value("location"), "")
                 )
-                statement = statement.where(
-                    expression.contains(_fold(query.search), autoescape=True)
-                )
+                if query.search_mode == "words":
+                    statement = statement.where(func.dashboard_words(haystack) == 1)
+                else:
+                    statement = statement.where(
+                        func.dashboard_fold(haystack).contains(_fold(query.search), autoescape=True)
+                    )
             if query.company:
                 statement = statement.where(
                     func.dashboard_fold(value("company")) == _fold(query.company)

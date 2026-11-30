@@ -328,6 +328,18 @@ its own isolation/privacy/operations gate. See the [delivery sequence](docs/PROD
 
 ## 7. Trade-offs and deployment assumptions
 
+P1b's description presentation reuses the unchanged normalization primitive moved
+to `shared/html.py`, with the existing Greenhouse private import alias preserved.
+`shared/description.py` binds selected revision markup to canonical text, builds
+bounded heading/list/emphasis blocks and emits fixed Markdown over fully escaped
+source fragments; unsupported structures fall back whole to stored plain text.
+Only bounded Greenhouse content is selected, then stripped from application results.
+The optional adapter keeps HTML rendering disabled and exposes the original text.
+`shared/search.py` provides deterministic word matching (case/accent normalization,
+all terms/free order, technical suffixes); the legacy phrase query default remains.
+No source/schema/hash/cache/provider contract changes or semantic search are added.
+See [the presentation/search contract](docs/READABILITY-SEARCH.md).
+
 The quote-ID experiment separates a new wire schema/prompt from the existing
 native extraction contract. A source-bound catalog assigns IDs to exact bounded
 passages; the wire reply selects IDs and code resolves them, without repairing

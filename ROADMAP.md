@@ -61,6 +61,29 @@ offline source/wheel builds and isolated base/Ollama/dashboard wheel checks pass
 Browser checks at desktop/mobile widths retained full-scope counts and observed
 only local resources. Public model-quality and personal-release gates remain pending.
 
+### P1b: readable source descriptions and flexible lexical search
+
+Requested by the user after P1, before P2. Restore supported source headings,
+lists and explicit emphasis through bounded, exact text-bound derived blocks,
+with safe escaped rendering and original/plain fallback. Reuse the unchanged
+normalizer without altering source facts, revisions, hashes or analysis contracts.
+Add word-mode search with free term order and ignored accents, preserving technical
+suffixes and the legacy phrase mode/default application contract. This is not
+semantic/typo/synonym search or automatic importance/requirement interpretation.
+No dependency, migration, source activation, inference or external service is added.
+See [the contract](docs/READABILITY-SEARCH.md); P2 remains the next product milestone.
+
+P1b verification passed 1,402 base tests (five optional modules skipped), 1,488 with
+Ollama (one UI module skipped) and 1,405 with dashboard (four Ollama modules skipped),
+including 38 added cases. Ruff lint/format, source/wheel builds and all three
+isolated wheel checks passed. Source normalization and dependency files were
+verified unchanged, original database hashes preserved, and backup/restored
+presentation/search results matched. The unchanged 16-case synthetic evaluator
+made zero model calls or replay events. The first 20 public pilot descriptions
+retained exact projected text with source formatting; browser inspection confirmed
+headings/lists/bold and local-only resources. This is presentation/retrieval
+verification, not semantic-model quality or complete real-source coverage.
+
 P1 local verification on 2026-11-30 passed 1,365 base tests (five optional modules
 skipped), 1,451 with Ollama (one UI module skipped) and 1,367 with dashboard (four
 Ollama modules skipped), including 43 new cases. Ruff lint/format, locked installs,
