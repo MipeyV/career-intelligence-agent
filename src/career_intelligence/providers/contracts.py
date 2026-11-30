@@ -1,7 +1,7 @@
 """Provider-neutral structured response interface and safe errors."""
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol, get_args
 
 from career_intelligence.shared.provider_usage import ProviderUsage
 
@@ -40,12 +40,28 @@ class ProviderNotInstalledError(RuntimeError):
     """The explicitly selected optional provider is not installed."""
 
 
+ProviderOutputReason = Literal[
+    "unspecified",
+    "generation_length",
+    "generation_incomplete",
+    "tool_calls",
+    "non_text",
+    "unsupported_encoding",
+]
+PROVIDER_OUTPUT_REASONS = frozenset(get_args(ProviderOutputReason))
+
+
 class InvalidProviderOutputError(ValueError):
     """An incomplete or non-text provider response cannot be used as extraction."""
 
-    def __init__(self, *, usage: ProviderUsage | None = None):
+    def __init__(
+        self, *, usage: ProviderUsage | None = None, reason: ProviderOutputReason = "unspecified"
+    ):
         super().__init__("Provider response is incomplete or invalid")
         self.usage = usage
+        self.reason = (
+            reason if type(reason) is str and reason in PROVIDER_OUTPUT_REASONS else "unspecified"
+        )
 
 
 class ProviderTimedOut(TimeoutError):

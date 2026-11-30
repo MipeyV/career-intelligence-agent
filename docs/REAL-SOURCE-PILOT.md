@@ -5,6 +5,11 @@ database, using the repository's public synthetic profile and matching policy.
 It is an operational observation, not a personalized recommendation or a model
 quality benchmark. Human review of the three selected cases is still pending.
 
+The later [controlled diagnostic trial](EXTRACTION-DIAGNOSTICS.md) preserves this
+initial record and its budget. Larger outputs then passed JSON/schema validation
+but both failed evidence validation; those results do not retroactively identify
+the precise cause of the initial `invalid_output` statuses.
+
 ## Source and access scope
 
 The [official Anthropic careers page](https://www.anthropic.com/careers/jobs)

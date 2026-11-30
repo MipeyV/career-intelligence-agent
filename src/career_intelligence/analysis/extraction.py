@@ -13,6 +13,7 @@ from pydantic import Field, ValidationError, model_validator
 
 from career_intelligence.config import ExtractionLimits
 from career_intelligence.providers.contracts import (
+    PROVIDER_OUTPUT_REASONS,
     BudgetExhaustedError,
     BudgetUnavailableError,
     InvalidProviderOutputError,
@@ -80,21 +81,62 @@ class JobExtraction(StructuredModel):
     expected_start_date: QuotedFact | None
     compensation: FactCollection | None
 
-    def facts(self) -> list[QuotedFact]:
+    def fact_entries(self) -> list[tuple[str, QuotedFact]]:
         result = []
         for name in type(self).model_fields:
             value = getattr(self, name)
             if isinstance(value, QuotedFact):
-                result.append(value)
+                result.append((name, value))
             elif isinstance(value, FactCollection):
-                result.extend(value.items)
+                result.extend((name, fact) for fact in value.items)
                 if value.empty_evidence is not None:
-                    result.append(value.empty_evidence)
+                    result.append((name, value.empty_evidence))
         return result
+
+    def facts(self) -> list[QuotedFact]:
+        return [fact for _, fact in self.fact_entries()]
+
+
+class ExtractionDiagnostic(StructuredModel):
+    schema_version: Literal[1] = 1
+    reason: Literal[
+        "provider_invalid",
+        "generation_length",
+        "generation_incomplete",
+        "tool_calls",
+        "non_text",
+        "unsupported_encoding",
+        "encoding_invalid",
+        "json_invalid",
+        "schema_invalid",
+        "evidence_mismatch",
+        "cache_integrity",
+        "cache_unavailable",
+    ]
+    field: (
+        Literal[
+            "responsibilities",
+            "required_qualifications",
+            "preferred_qualifications",
+            "required_experience",
+            "technical_skills",
+            "academic_requirements",
+            "language_requirements",
+            "work_authorization",
+            "seniority",
+            "remote_policy",
+            "employment_type",
+            "publication_date",
+            "application_deadline",
+            "expected_start_date",
+            "compensation",
+        ]
+        | None
+    ) = None
 
 
 class ExtractionResult(StructuredModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
     prompt_version: str = PROMPT_VERSION
     job_id: str
     revision: int
@@ -116,6 +158,7 @@ class ExtractionResult(StructuredModel):
         "budget_unavailable",
     ]
     extraction: JobExtraction | None = None
+    diagnostic: ExtractionDiagnostic | None = None
 
 
 async def extract_revision(
@@ -148,9 +191,13 @@ async def extract_revision(
         "model": model_name,
     }
 
-    def outcome(status, *, attempts=1, extraction=None):
+    def outcome(status, *, attempts=1, extraction=None, reason=None, field=None):
         return ExtractionResult(
-            **identity, status=status, provider_attempts=attempts, extraction=extraction
+            **identity,
+            status=status,
+            provider_attempts=attempts,
+            extraction=extraction,
+            diagnostic=ExtractionDiagnostic(reason=reason, field=field) if reason else None,
         )
 
     if len(encoded) > limits.max_input_bytes:
@@ -173,31 +220,43 @@ async def extract_revision(
         return outcome("output_limit")
     except ProviderNotInstalledError:
         return outcome("provider_not_installed")
-    except InvalidProviderOutputError:
-        return outcome("invalid_output")
+    except InvalidProviderOutputError as exc:
+        reason = getattr(exc, "reason", None)
+        if (
+            type(reason) is not str
+            or reason not in PROVIDER_OUTPUT_REASONS
+            or reason == "unspecified"
+        ):
+            reason = "provider_invalid"
+        return outcome("invalid_output", reason=reason)
     except TimeoutError:
         return outcome("timeout")
     except UnicodeError:
-        return outcome("invalid_output")
+        return outcome("invalid_output", reason="encoding_invalid")
     except Exception:
         # Provider diagnostics can contain descriptions, credentials or request payloads.
         return outcome("provider_unavailable")
     try:
         response = response_text(response)
         if not isinstance(response, str):
-            return outcome("invalid_output")
+            return outcome("invalid_output", reason="non_text")
         if len(response.encode("utf-8")) > limits.max_output_bytes:
             return outcome("output_limit")
         data = json.loads(response, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except UnicodeError:
+        return outcome("invalid_output", reason="encoding_invalid")
+    except (ValueError, RecursionError):
+        return outcome("invalid_output", reason="json_invalid")
+    try:
         extraction = JobExtraction.model_validate(data)
-    except (ValueError, ValidationError, RecursionError):
-        return outcome("invalid_output")
-    for fact in extraction.facts():
+    except (ValidationError, RecursionError):
+        return outcome("invalid_output", reason="schema_invalid")
+    for field, fact in extraction.fact_entries():
         source = fields[fact.evidence.field]
         if (
             not isinstance(source, str)
             or fact.evidence.end > len(source)
             or source[fact.evidence.start : fact.evidence.end] != fact.text
         ):
-            return outcome("ungrounded_evidence")
+            return outcome("ungrounded_evidence", reason="evidence_mismatch", field=field)
     return outcome("complete", extraction=extraction)

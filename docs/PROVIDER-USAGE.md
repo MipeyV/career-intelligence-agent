@@ -52,9 +52,11 @@ uv run --locked --offline career-intelligence budget show --config conf/demo.loc
 
 This remains read-only and performs no model call or implicit schema upgrade.
 Budget inspection and configured budget execution envelopes now use version 2.
-The nested normal extraction/proposal/cache result contracts, prompts and cache
-identity remain unchanged. Unconfigured/fixture/deterministic CLI outputs retain
-their formats. Direct Ollama API callers receive `ProviderResponse(text, usage)`;
+Usage observations do not change prompts or approve analyses. Extraction now has
+a separately versioned [schema-2 diagnostic contract](EXTRACTION-DIAGNOSTICS.md);
+proposal and outer cache/budget formats retain their versions. Completion reasons
+are never inferred from a token counter merely reaching its ceiling. Direct Ollama
+API callers receive `ProviderResponse(text, usage)`;
 plain-string fixture/mock providers remain supported by domain services.
 
 A budget execution report exposes `provider_usage`, and its historical

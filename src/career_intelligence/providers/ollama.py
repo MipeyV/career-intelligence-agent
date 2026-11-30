@@ -66,7 +66,7 @@ class _LocalTransport(httpx.AsyncBaseTransport):
             if response.status_code != 200:
                 raise RuntimeError("Local provider request failed")
             if response.headers.get("content-encoding", "identity").lower() != "identity":
-                raise InvalidProviderOutputError
+                raise InvalidProviderOutputError(reason="unsupported_encoding")
             declared = response.headers.get("content-length")
             if declared is not None and int(declared) > self.settings.max_response_bytes:
                 raise OutputLimitError
@@ -116,8 +116,8 @@ class OllamaProvider:
             raise
         except OutputLimitError:
             raise OutputLimitError(usage=capture.usage) from None
-        except InvalidProviderOutputError:
-            raise InvalidProviderOutputError(usage=capture.usage) from None
+        except InvalidProviderOutputError as exc:
+            raise InvalidProviderOutputError(usage=capture.usage, reason=exc.reason) from None
         except TimeoutError:
             raise ProviderTimedOut(usage=capture.usage) from None
         except Exception:
@@ -186,13 +186,17 @@ class OllamaProvider:
                         config={"callbacks": []},
                         stream=False,
                     )
-                    if (
-                        not isinstance(message.content, str)
-                        or message.tool_calls
-                        or message.invalid_tool_calls
-                        or message.response_metadata.get("done_reason") != "stop"
-                    ):
-                        raise InvalidProviderOutputError
+                    done_reason = message.response_metadata.get("done_reason")
+                    if done_reason != "stop":
+                        raise InvalidProviderOutputError(
+                            reason="generation_length"
+                            if done_reason == "length"
+                            else "generation_incomplete"
+                        )
+                    if message.tool_calls or message.invalid_tool_calls:
+                        raise InvalidProviderOutputError(reason="tool_calls")
+                    if not isinstance(message.content, str):
+                        raise InvalidProviderOutputError(reason="non_text")
                     return message.content
         except httpx.TimeoutException:
             raise TimeoutError from None
