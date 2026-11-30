@@ -21,6 +21,11 @@ source passage IDs and resolve their exact quotations/offsets deterministically.
 It runs only on selected response files; model quality remains unvalidated.
 See [the quote-ID contract](docs/QUOTE-EXTRACTION.md).
 
+The separate `jobs quote-extraction-local --ollama` connects that contract to the
+approved local adapter with a mandatory persistent budget. SDK/HTTP checks are
+mocked; no live model quality is established. See
+[activation, reservations and failure behavior](docs/LOCAL-QUOTE-EXTRACTION.md).
+
 ## Source organization
 
 `src/career_intelligence/` groups code into `collection`, `persistence`, `analysis` (including matching and compensation), `providers`, `cli`, `shared`, `evaluation` and `workflows`. Configuration models remain in `config.py`. See the [implemented layout and import boundaries](ARCHITECTURE.md#2-package-layout) before adding a module. The CLI entry point stays `career_intelligence.cli:main`; internal Python imports use the new package paths.

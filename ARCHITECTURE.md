@@ -37,7 +37,7 @@ src/career_intelligence/
         __init__.py           # stable career_intelligence.cli:main entry point
         app.py                # argparse commands and orchestration
         extraction_review.py  # read-only source reference export/validation composition
-        quote_extraction.py   # explicit fixture-only quote-ID experiment composition
+        quote_extraction.py   # separate fixture and explicitly gated local quote-ID commands
         cache.py              # explicit cache-retention argument/result composition
         presentation.py       # terminal tables
     collection/
@@ -91,6 +91,7 @@ src/career_intelligence/
         extraction.py         # explicit source-only cache orchestration
         extraction_replay.py  # read-only reference/fixture snapshot and safe audit report
         quote_extraction.py   # source/limit snapshot and single-read ID fixture experiment
+        quote_extraction_local.py # local ID inference with a fresh mandatory budget gate
         matching_cache.py     # opt-in private draft cache after consent/input gates
         budgets.py            # configured single-invocation persistent budget gates
 ```
@@ -287,6 +288,19 @@ catalog/request/wire/resolved-schema/byte/runtime provenance. This tests structu
 referencing, not semantics or model compatibility. Legacy prompts, native/response/
 cache/reference contracts and dependencies are unchanged. See
 [the experimental contract](docs/QUOTE-EXTRACTION.md).
+
+The separate local quote-ID workflow composes the same catalog/request/resolver
+with the existing Ollama adapter and a fresh mandatory persistent budget gate.
+Its narrow import-boundary exception permits `workflows.budgets` reuse without
+moving domain logic or optional SDK imports. Input/empty-catalog checks precede
+writers; reservation precedes SDK/preflight and no lock spans inference. Returned
+wire rejection retains the existing charged `returned` budget state, with raw
+provider counters distinct from bounded text hashes. Only budget writes/additive
+migrations are allowed, without collection recovery or cache changes. Reports bind
+private snapshots/settings/runtime, retain unknown model identity and require
+review. No new dependency, provider default or native/fixture contract changes.
+SDK/HTTP tests are mocked; a live model trial remains separate. See
+[the local integration guide](docs/LOCAL-QUOTE-EXTRACTION.md).
 
 Offline reference replay composes the existing strict extraction validator with a
 separate single-use fixture snapshot adapter and pure evidence comparator. Reference

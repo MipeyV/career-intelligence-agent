@@ -48,7 +48,9 @@ from career_intelligence.cli.extraction_review import (
 )
 from career_intelligence.cli.presentation import change_table, job_table
 from career_intelligence.cli.quote_extraction import (
+    add_local_quote_extraction_command,
     add_quote_extraction_command,
+    run_local_quote_extraction,
     run_quote_extraction,
 )
 from career_intelligence.collection.service import preview
@@ -131,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
     jobs_commands = jobs_parser.add_subparsers(dest="jobs_command", required=True)
     add_extraction_review_command(jobs_commands)
     add_quote_extraction_command(jobs_commands)
+    add_local_quote_extraction_command(jobs_commands)
     jobs_list = jobs_commands.add_parser("list", help="List current job revisions as JSON")
     jobs_list.add_argument("--config", type=Path, required=True)
     jobs_list.add_argument("--limit", type=int, default=100)
@@ -290,6 +293,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"event": "database_restored", **restored}))
             return 0
         loaded = load_configuration(args.config)
+        if args.command == "jobs" and args.jobs_command == "quote-extraction-local":
+            return run_local_quote_extraction(args, loaded)
         if args.command == "jobs" and args.jobs_command == "quote-extraction":
             result = run_quote_extraction(args, loaded)
             print(json.dumps(result))

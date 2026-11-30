@@ -6,6 +6,10 @@ counting offsets. Deterministic code resolves those IDs into unreviewed native
 `JobExtraction` quotations. This tests a possible input/output contract; no model
 has been tested with it and no extraction-quality improvement is established.
 
+A separate [budgeted local integration](LOCAL-QUOTE-EXTRACTION.md) now exposes
+`jobs quote-extraction-local --ollama`. Its mandatory persistent reservation and
+mocked-SDK checks do not change this fixture command or establish live model quality.
+
 The existing `jobs extract`, prompt `job-extraction-v3`, native schemas, caches,
 budgets, matching and reference/replay commands retain their behavior. The new
 command accepts neither `--ollama` nor cache flags. Local/cloud inference, model
@@ -150,10 +154,11 @@ reconstructed. These fixtures were authored by the coding assistant and are not
 independent human annotations or a benchmark of any model's capabilities.
 
 Live compatibility, semantic accuracy, completeness, context/latency and model
-choice remain unvalidated. Connecting this experimental protocol to local inference
-or caching requires its own increment with explicit model selection, budget gates,
-complete contract/settings bindings and opt-in trials; this fixture flag grants
-no additional inference/sharing authorization. Broader Phase 3/6 gates remain pending.
+choice remain unvalidated. The separate local integration now provides mandatory
+budget gates and complete contract/settings bindings; its mocked checks do not
+replace an explicitly selected live trial. Caching still requires its own increment.
+This fixture flag grants no additional inference/sharing authorization. Broader
+Phase 3/6 gates remain pending.
 
 Offline verification passed 1,295 base tests (three optional-provider modules
 skipped) and 1,368 with the approved Ollama extra, including 86 added cases.
