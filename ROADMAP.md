@@ -17,9 +17,9 @@ The authoritative delivery sequence and planned R1–R11 acceptance checks are i
 
 | Milestone | User-visible outcome | Status |
 | --- | --- | --- |
-| P0 | Product scope, boundaries, release criteria and updated development order | This documentation increment; no runtime behavior change |
-| P1 | Read-only local opportunities dashboard over existing services/data | Next implementation; optional UI dependency review required |
-| P2 | Explicit validated profile/search edits, durable saves and stale-analysis visibility | Planned |
+| P0 | Product scope, boundaries, release criteria and updated development order | Merged in PR #34 |
+| P1 | Read-only local opportunities dashboard over existing services/data | Implemented on `feat/local-opportunities-dashboard`; approved optional Streamlit extra |
+| P2 | Explicit validated profile/search edits, durable saves and stale-analysis visibility | Next implementation |
 | P3 | Bounded text-PDF CV import, correction and confirmation | Planned; parser dependency review required |
 | P4 | Persistent favorites, application stages, notes and interview dates | Planned |
 | P5 | Verified relevant sources and an explicit bounded refresh workflow | Planned; target-source selection starts early, live checks stay opt-in |
@@ -31,8 +31,42 @@ before regular January usage. A shared pilot follows a separate authenticated
 ownership/isolation and operations design. New significant dependencies/services,
 private inference, live trials and deployment retain their explicit review/consent
 requirements. School-year dates are not application constants or verified profile
-facts. No CV import, web dashboard, multi-user isolation or automated matching
-quality is claimed complete by this plan.
+facts. CV import, multi-user isolation and validated automatic matching quality
+remain planned; P1's read-only browser view is described below.
+
+### P1 implementation: local read-only opportunities
+
+User-approved Streamlit 1.67.0 is a separate `dashboard` extra, retaining every
+existing locked package version. Add bounded query/result contracts, a single
+SQLite read-only snapshot for full-query counts/list/detail/source health, a
+profile/filter-bound ordinary service and a guarded loopback-only browser adapter.
+Literal Unicode search, stable pagination, nulls, missing/stale filter bindings,
+conservative multi-source presence and explicit safe application links remain
+separate from reviewed eligibility/matching, source refresh and personal tracking.
+No migrations, source/ledger/cache/config writes, collection recovery, model call,
+source activation or new live collection occurs through rendering or navigation.
+
+Windows/Linux CI adds the dashboard variant and actual offline AppTest/installed
+wheel smoke while retaining base/Ollama coverage. The Windows host blocks a native
+Pandas DLL used by the initial dataframe attempt; the supported list/detail view
+uses text/layout/radio widgets without importing Pandas. Manual browser trials
+select a synthetic fixture and the existing 630-post public pilot; semantic/model
+quality and personal/shared release acceptance remain pending. See
+[the guide](docs/DASHBOARD.md) and [dependency review](docs/DASHBOARD-DEPENDENCIES.md).
+
+P1 local verification on 2026-11-30 passed 1,365 base tests (five optional modules
+skipped), 1,451 with Ollama (one UI module skipped) and 1,367 with dashboard (four
+Ollama modules skipped), including 43 new cases. Ruff lint/format, locked installs,
+offline source/wheel builds and isolated base/Ollama/dashboard wheel checks passed.
+Browser checks at desktop/mobile widths retained full-scope counts and observed
+only local resources. Public model-quality and personal-release gates remain pending.
+
+P1 local verification on 2026-11-30 passed 1,365 base tests (five optional modules
+skipped), 1,451 with Ollama (one UI module skipped) and 1,367 with dashboard (four
+Ollama modules skipped), including 43 new cases. Ruff lint/format, locked installs,
+offline source/wheel builds and isolated base/Ollama/dashboard wheel checks passed.
+Browser checks at desktop/mobile widths retained full-scope counts and observed
+only local resources. Public model-quality and personal-release gates remain pending.
 
 P0 local verification on 2026-11-30 (Windows/Python 3.12.14): locked offline base
 installation, Ruff lint/format and 1,324 tests passed, with four optional-provider
@@ -730,8 +764,7 @@ Gate: provider mocks verify complete payloads, retry/deduplication behavior, dig
 ## Phase 5: dashboard and application tracking
 
 Selected work is advanced into [product milestones P1–P4](docs/PRODUCT-PLAN.md).
-Retain Streamlit as the planned initial interface over application services,
-subject to a concrete optional dependency review before installation. Deliver
+P1 uses the approved optional Streamlit interface over application services. Deliver
 exploration, explanations, confirmed profile/preferences and manual tracking first.
 No framework/package or shared-server security is approved merely by naming it here.
 

@@ -8,11 +8,12 @@ A personal job monitoring and career recommendation system, designed to grow int
 journey for personal job searching from January 2027, then prepare a pilot for
 other users after authenticated data isolation is designed and tested. Profile/CV
 confirmation, search preferences, opportunities, an overview and manual application
-tracking are the planned product. The browser interface and these editing/tracking
-flows are not implemented yet. See the [product delivery plan](docs/PRODUCT-PLAN.md)
-for the new sequence and observable release criteria. The next implementation is
-a read-only local opportunities dashboard; advanced AI work is no longer the sole
-delivery priority. The June 2027 school-year horizon is a planning input, not a
+tracking are the planned product. **P1 now provides a read-only local opportunities
+dashboard** with search, filters, pagination, details and source freshness. Profile/
+CV editing and application tracking remain planned. See the
+[dashboard guide](docs/DASHBOARD.md) and [product delivery plan](docs/PRODUCT-PLAN.md)
+for the implemented slice and release criteria. Profile/search editing is next.
+The June 2027 school-year horizon is a planning input, not a
 verified qualification or employment availability date.
 
 **Phases 1, 2.1, 2.2a–c, 2.3a–d, 2.4a–c and 2.5a–f are merged.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected opportunities on comparable dimensions. Compensation keeps employer disclosures, benchmarks and estimates separate, with exact amounts/source-backed annualization; explicit compatible employer totals can now be compared with configured target/fallback goals. Unknowns stay visible and comparisons do not exclude jobs or change matching. Proposals support offline replay and opt-in local Ollama with sharing disabled by default. Live matching quality remains unmeasured. The 39 watchlist companies remain disabled. Anthropic now has a measured one-time public-API pilot; recurring collection stays disabled. Extraction reports safe failure diagnostics and prompt v3 distributes bounded passages across descriptions, retaining matching's existing hints. All real-source trials remain unsuccessful: the v3 follow-up produced an evidence rejection and a timeout. Human review and broader model-quality validation remain pending. See [the passage experiment](docs/EXTRACTION-PASSAGES.md), [the diagnostic trial](docs/EXTRACTION-DIAGNOSTICS.md) and [the initial pilot](docs/REAL-SOURCE-PILOT.md).
@@ -39,7 +40,7 @@ mocked; no live model quality is established. See
 
 ## Source organization
 
-`src/career_intelligence/` groups code into `collection`, `persistence`, `analysis` (including matching and compensation), `providers`, `cli`, `shared`, `evaluation` and `workflows`. Configuration models remain in `config.py`. See the [implemented layout and import boundaries](ARCHITECTURE.md#2-package-layout) before adding a module. The CLI entry point stays `career_intelligence.cli:main`; internal Python imports use the new package paths.
+`src/career_intelligence/` groups code into `collection`, `persistence`, `analysis` (including matching and compensation), `providers`, `cli`, the optional `ui`, `shared`, `evaluation` and `workflows`. Configuration models remain in `config.py`. See the [implemented layout and import boundaries](ARCHITECTURE.md#2-package-layout) before adding a module. The CLI entry point stays `career_intelligence.cli:main`; internal Python imports use the new package paths.
 
 ## Delivered CLI baseline
 
@@ -60,6 +61,18 @@ Selected dashboard/profile/tracking work is now prioritized in the
 External notifications, shared hosting and advanced automation remain later work.
 
 ## Installation and commands
+
+For the optional browser view, install the approved dashboard extra and select
+the workspace from the terminal:
+
+```text
+uv sync --locked --dev --extra dashboard
+uv run --locked --offline --extra dashboard python -m career_intelligence.ui --config conf/settings.yml
+```
+
+Open `http://127.0.0.1:8501`. This reads an existing database; it never collects
+or invokes a model automatically. See [the dashboard guide](docs/DASHBOARD.md)
+for fixture setup, current-filter explanations, launch options and limitations.
 
 Use **Python 3.12** and **uv 0.12.12**. The first supported Python range is deliberately limited to 3.12 until additional versions are tested. Install uv through the [official installation instructions](https://docs.astral.sh/uv/getting-started/installation/). The exact uv version is required by `pyproject.toml`; `.python-version` selects Python 3.12.
 

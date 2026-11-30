@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        extra: [base, ollama]
+        extra: [base, ollama, dashboard]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -51,10 +51,12 @@ jobs:
           python-version: "3.12"
           enable-cache: true
       - run: uv sync --locked --dev
-      - name: Install the optional local provider
-        if: matrix.extra == 'ollama'
-        run: uv sync --locked --dev --extra ollama
-      - run: uv run --locked --offline ${{ matrix.extra == 'ollama' && '--extra ollama' || '' }} python -m pytest
+      - name: Install the selected optional extra
+        if: matrix.extra != 'base'
+        run: uv sync --locked --dev --extra ${{ matrix.extra }}
+      - run: uv run --locked --offline ${{ matrix.extra != 'base' && format('--extra {0}', matrix.extra) || '' }} python -m pytest
+      - name: Check optional dashboard launcher help without starting a server
+        run: uv run --locked --offline python -m career_intelligence.ui --help
       - run: uv run --locked --offline career-intelligence config validate --config conf/settings.yml
       - name: Preview a Greenhouse fixture
         run: uv run --locked --offline career-intelligence collect --config conf/settings.yml --fixture tests/fixtures/greenhouse/initial.json
@@ -96,4 +98,4 @@ jobs:
         run: uv run --locked --offline python scripts/smoke_ollama.py --help
       - run: uv build --no-build-isolation --offline
       - name: Verify installed wheel in a fresh environment
-        run: uv run --locked --offline python scripts/check_distribution.py ${{ matrix.extra == 'ollama' && '--extra ollama' || '' }}
+        run: uv run --locked --offline python scripts/check_distribution.py ${{ matrix.extra != 'base' && format('--extra {0}', matrix.extra) || '' }}

@@ -19,7 +19,7 @@ def run(*args: str, cwd: Path | None = None, env: dict[str, str] | None = None) 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--extra", choices=["ollama"])
+    parser.add_argument("--extra", choices=["ollama", "dashboard"])
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     wheels = list((root / "dist").glob("*.whl"))
@@ -489,9 +489,41 @@ asyncio.run(check())
             "assert any('langchain-ollama' in item for item in "
             "distribution('career-intelligence').requires); "
             "assert (importlib.util.find_spec('langchain_ollama') is not None) "
-            f"== {bool(args.extra)!r}"
+            f"== {bool(args.extra == 'ollama')!r}; "
+            "assert (importlib.util.find_spec('streamlit') is not None) "
+            f"== {bool(args.extra == 'dashboard')!r}"
         )
         run(str(python), "-c", dependency_check, cwd=directory, env=env)
+        run(str(python), "-m", "career_intelligence.ui", "--help", cwd=directory, env=env)
+        dashboard_smoke = (
+            "import os; from pathlib import Path; "
+            "from dataclasses import replace; "
+            "from career_intelligence.config import load_configuration; "
+            "from career_intelligence.workflows.opportunities import opportunities; "
+            "from career_intelligence.shared.opportunities import OpportunityQuery; "
+            f"loaded = load_configuration(Path({str(root / 'conf/settings.yml')!r})); "
+            "path = Path('cache-smoke.sqlite3').resolve(); before = path.read_bytes(); "
+            "settings = loaded.settings.model_copy(update={'database_path': path}); "
+            "loaded = replace(loaded, settings=settings); "
+            "assert opportunities(loaded, OpportunityQuery()).total == 2; "
+            "assert path.read_bytes() == before; "
+        )
+        if args.extra == "dashboard":
+            dashboard_smoke += (
+                "import json, career_intelligence.ui; "
+                "from streamlit.testing.v1 import AppTest; "
+                "config_path = Path('dashboard.local.yml').resolve(); "
+                "config_path.write_text(json.dumps(settings.model_dump(mode='json')), "
+                "encoding='utf-8'); "
+                "os.environ['CAREER_DASHBOARD_CONFIG'] = str(config_path); "
+                "os.environ['STREAMLIT_BROWSER_GATHER_USAGE_STATS'] = 'false'; "
+                "app_path = Path(career_intelligence.ui.__file__).with_name('dashboard.py'); "
+                "app = AppTest.from_file(str(app_path)).run(timeout=30); "
+                "assert not app.exception and not app.error; "
+                "assert app.metric[0].value == '2'; "
+                "assert path.read_bytes() == before"
+            )
+        run(str(python), "-c", dashboard_smoke, cwd=directory, env=env)
     print("Built wheel installs and validates configuration outside the repository.")
 
 

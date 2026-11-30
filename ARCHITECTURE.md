@@ -10,12 +10,14 @@ Use a modular monolith: one Python package, one CLI process, one local SQLite da
 
 Product direction approved on 2026-11-30 brings a local browser application,
 profile/CV confirmation and manual tracking forward for personal use from January
-2027. These are planned extensions, not implemented services. Retain the Python
+2027. P1 now implements the read-only local opportunities dashboard; profile/CV
+editing and tracking remain planned. Retain the Python
 modular monolith and the working CLI; interface adapters call ordinary application
 services directly, without CLI subprocesses or optional SDK imports. Add only
 packages used by an implemented increment. The [product plan](docs/PRODUCT-PLAN.md)
-defines the new delivery order and release checks; the first slice is a read-only
-opportunities dashboard, with an optional UI dependency reviewed before addition.
+defines the new delivery order and release checks. The user approved the optional
+Streamlit 1.67.0 dependency set on 2026-11-30; see
+[the dependency review](docs/DASHBOARD-DEPENDENCIES.md).
 
 The local pilot has one trusted operator and an explicitly configured workspace.
 Do not introduce a process-global candidate/profile or accept database/config paths
@@ -59,6 +61,10 @@ src/career_intelligence/
     __init__.py               # package version; no runtime I/O
     __main__.py               # python -m entry point
     config.py                 # settings, profile/watchlist models and configuration loading
+    ui/
+        __init__.py           # passive optional adapter package
+        __main__.py           # guarded loopback server launch; no data CLI subprocess
+        dashboard.py          # sole optional Streamlit import; read-only list/detail widgets
     cli/
         __init__.py           # stable career_intelligence.cli:main entry point
         app.py                # argparse commands and orchestration
@@ -72,6 +78,7 @@ src/career_intelligence/
         greenhouse.py         # official board adapter and fixture replay
         service.py            # sequential collection preview
     persistence/
+        opportunities.py      # one read-only bounded query snapshot, counts and source health
         sqlite.py             # identity, revisions, lifecycle, queries and filter persistence
         backup.py             # verified SQLite backup/restore
         extraction_cache.py   # bounded transactional derived-response cache
@@ -101,6 +108,7 @@ src/career_intelligence/
         budgeted.py           # provider-neutral reserve/finish protocol wrapper
         usage.py              # strict raw Ollama telemetry decoding; no SDK import
     shared/
+        opportunities.py      # strict bounded query/result contracts and safe query error
         analysis_cache.py     # separate extraction and full-profile proposal identities
         cache_retention.py    # strict cutoff, batch and retention-report contracts
         inference_budget.py   # reservations, coverage and versioned budget reports
@@ -114,6 +122,7 @@ src/career_intelligence/
     evaluation/
         service.py            # offline synthetic benchmark and recovery evaluation
     workflows/
+        opportunities.py      # current profile/filter binding and safe explicit links
         extraction.py         # explicit source-only cache orchestration
         extraction_replay.py  # read-only reference/fixture snapshot and safe audit report
         quote_extraction.py   # source/limit snapshot and single-read ID fixture experiment
@@ -125,6 +134,17 @@ src/career_intelligence/
 `shared` imports no domain or infrastructure packages. Configuration depends on shared helpers. Collection depends on configuration and its own contracts; it cannot invoke analysis, storage or inference. Deterministic analysis uses configuration, shared types and posting contracts, without importing CLI, persistence or provider adapters. Extraction depends only on the provider protocol. Matching proposals explicitly orchestrate fixture/Ollama adapters; they remain separate from reviewed scoring. Persistence uses posting contracts and deterministic filtering. Providers do not import analyses; only the Ollama adapter imports the optional SDK. CLI and evaluation compose these services. Offline architecture tests enforce these internal import boundaries and SDK isolation.
 
 The console entry point, `python -m career_intelligence`, arguments, serialized schemas and hash contracts remain stable. Internal Python modules have moved: contributors must use the paths above (for example `career_intelligence.persistence.sqlite` and `career_intelligence.analysis.matching.service`). Old flat imports are not compatibility aliases. Package initializers are passive apart from the small CLI entry-point export. Add packages when used; do not create directories for planned phases.
+
+The optional UI imports only its own adapter, validated config/shared contracts
+and the opportunity application service. Only `ui/dashboard.py` imports Streamlit;
+the guarded launcher imports no optional framework and remains usable for help in
+the base install. `persistence/opportunities.py` reuses SQLite read-only schema/
+engine helpers without Store/migrations/recovery, binds one snapshot for counters,
+list, detail and source health, and caps page/source/description/VM work. Ordinary
+services validate current filter bindings and explicit HTTPS links. Untrusted
+posting text uses plain-text widgets; no model/cache/collection or writer is
+invoked. AppTest, import-boundary tests and installed-wheel checks enforce these
+boundaries; no domain schema or legacy hash changes. See [P1](docs/DASHBOARD.md).
 
 ## 3. Boundary contracts
 
@@ -301,8 +321,8 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 
 The historical Phase 4 backlog adds interchangeable notification providers and
 scheduling. Selected Phase 5 interface/tracking work is now advanced through
-product milestones P1–P4, separate from source availability. Streamlit remains the
-planned optional initial UI, pending dependency review. Phase 6 evaluates the
+product milestones P1–P4, separate from source availability. P1 uses the approved
+optional Streamlit adapter. Phase 6 evaluates the
 hybrid system against the deterministic baseline; authenticated shared use has
 its own isolation/privacy/operations gate. See the [delivery sequence](docs/PRODUCT-PLAN.md).
 

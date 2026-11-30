@@ -1,0 +1,53 @@
+"""Actual optional Streamlit AppTest, offline synthetic SQLite only."""
+
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("streamlit", reason="Optional dashboard extra is not installed")
+from streamlit.testing.v1 import AppTest
+
+from career_intelligence.persistence.sqlite import Store
+
+APP = Path(__file__).resolve().parents[2] / "src/career_intelligence/ui/dashboard.py"
+
+
+def test_app_search_pagination_detail_and_rerun_are_read_only(dashboard_workspace, monkeypatch):
+    settings, loaded, _ = dashboard_workspace
+    monkeypatch.setenv("CAREER_DASHBOARD_CONFIG", str(settings))
+    path = loaded.settings.database_path
+    before = path.read_bytes()
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("No writer or provider in the browser")
+
+    monkeypatch.setattr(Store, "__enter__", forbidden)
+    app = AppTest.from_file(str(APP)).run(timeout=15)
+    assert not app.exception and not app.error
+    assert app.metric[0].value == "35" and len(app.radio[0].options) == 20
+    app.sidebar.number_input[0].set_value(2).run()
+    assert not app.exception and app.metric[0].value == "35"
+    assert len(app.radio[0].options) == 15
+    app.sidebar.text_input[0].input("%_").run()
+    assert app.sidebar.number_input[0].value == 1
+    assert not app.exception and app.metric[0].value == "1"
+    assert any("<script>" in element.value for element in app.text)
+    assert "PRIVATE_RAW" not in str(app)
+    app.sidebar.text_input[0].input("missing literal").run()
+    assert app.metric[0].value == "0" and app.info
+    assert path.read_bytes() == before
+    restarted = AppTest.from_file(str(APP)).run(timeout=15)
+    assert restarted.metric[0].value == "35" and path.read_bytes() == before
+
+
+def test_app_stale_filter_and_missing_configuration(dashboard_workspace, monkeypatch):
+    settings, loaded, _ = dashboard_workspace
+    monkeypatch.setenv("CAREER_DASHBOARD_CONFIG", str(settings))
+    app = AppTest.from_file(str(APP)).run(timeout=15)
+    assert any("Aucun filtrage actuel" in value.value for value in app.info)
+    monkeypatch.setenv("CAREER_DASHBOARD_CONFIG", str(settings.with_name("PRIVATE_MISSING.yml")))
+    app.run()
+    assert not app.exception and app.error and "PRIVATE_MISSING" not in app.error[0].value
+    monkeypatch.delenv("CAREER_DASHBOARD_CONFIG")
+    app.run()
+    assert app.error and not app.exception
