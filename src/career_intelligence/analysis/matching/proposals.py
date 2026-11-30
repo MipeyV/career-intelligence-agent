@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 from typing import Literal, Self
@@ -34,6 +35,7 @@ from career_intelligence.providers.contracts import (
     OutputLimitError,
     ProviderNotInstalledError,
     ProviderRequest,
+    StructuredProvider,
     response_text,
 )
 from career_intelligence.providers.fixture import FixtureProvider
@@ -254,15 +256,19 @@ async def replay_matching_proposal(
     path: Path,
     *,
     limits: MatchingProposalLimits,
+    provider_wrapper: Callable[[StructuredProvider], StructuredProvider] | None = None,
 ) -> ProposalResult:
     """Replay a local file without transmitting the profile; timeout is cooperative."""
     revision, profile, policy = _snapshot(revision, profile, policy)
     limits = limits.model_copy(deep=True)
+    provider = FixtureProvider(path, limits.max_output_bytes)
+    if provider_wrapper is not None:
+        provider = provider_wrapper(provider)
     return await _generate_proposal(
         revision,
         profile,
         policy,
-        FixtureProvider(path, limits.max_output_bytes),
+        provider,
         limits,
         provider_name="fixture",
     )
@@ -278,6 +284,7 @@ async def propose_matching_local(
     limits: MatchingProposalLimits,
     transport: httpx.AsyncBaseTransport | None = None,
     budget: BudgetGate | None = None,
+    provider_wrapper: Callable[[StructuredProvider], StructuredProvider] | None = None,
 ) -> ProposalResult:
     """Generate one draft only after explicit consent and a scalar-field allowlist.
 
@@ -322,6 +329,8 @@ async def propose_matching_local(
     provider = OllamaProvider(settings, limits, transport)
     if budget is not None:
         provider = BudgetedProvider(provider, budget)
+    if provider_wrapper is not None:
+        provider = provider_wrapper(provider)
     return await _generate_proposal(
         revision,
         profile,

@@ -184,13 +184,14 @@ def test_migrate_version_one_preserves_jobs(tmp_path):
                 (*LIFECYCLE_TABLES, filter_decisions, extraction_cache, *INFERENCE_TABLES)
             ):
                 table.drop(connection)
+            connection.exec_driver_sql("DROP TABLE matching_proposal_cache")
             connection.execute(schema.update().values(version=1))
     with Store(path):
         pass
     assert len(list_jobs(path)) == 3
     assert list_changes(path) == []
     with sqlite3.connect(path) as connection:
-        assert connection.execute("SELECT version FROM schema_version").fetchone() == (6,)
+        assert connection.execute("SELECT version FROM schema_version").fetchone() == (7,)
 
 
 def test_source_failure_rolls_back_events_and_presence(tmp_path, monkeypatch):

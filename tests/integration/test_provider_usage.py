@@ -241,6 +241,7 @@ def test_schema_five_usage_stays_unknown_and_migration_preserves_all_charges(rol
     with sqlite3.connect(path) as connection:
         for name, _ in USAGE_COLUMNS:
             connection.execute("ALTER TABLE inference_reservations DROP COLUMN " + name)
+        connection.execute("DROP TABLE matching_proposal_cache")
         connection.execute("UPDATE schema_version SET version=5")
     before = path.read_bytes()
     usage = read_budget(path, policy)
@@ -267,7 +268,7 @@ def test_schema_five_usage_stays_unknown_and_migration_preserves_all_charges(rol
     assert read_budget(path, policy).calls_reserved == 1
     with sqlite3.connect(path) as connection:
         assert connection.execute("SELECT version FROM schema_version").fetchone() == (
-            (5,) if rollback else (6,)
+            (5,) if rollback else (7,)
         )
 
 

@@ -137,7 +137,7 @@ schema hash changes, so older cache keys do not match this version. Existing row
 are retained, and any new attempt is subject to the selected policy.
 
 Schema 5 adds `inference_windows` and `inference_reservations`. Existing source and
-cache queries retain schema-3/4/5 read-only compatibility; a normal writer, cache save
+cache queries retain schema-3/4/5/6 read-only compatibility; a normal writer, cache save
 or eligible reservation migrates additively under the writer lock. Failed migration
 rolls back. Budget-only writers preserve collection-run/source/filter state. Backup/
 restore includes the ledger and therefore preserves charges and unfinished attempts.
@@ -156,5 +156,7 @@ per invocation. Direct provider calls and the separately opt-in synthetic smoke
 script do not load settings or silently participate in this database budget.
 No queue, scheduler, dependency, service, model download or live private-profile
 call is introduced. Explicit [cache pruning](CACHE-RETENTION.md) never changes
-charges or provider observations. Pricing, ledger retention and real-world model
+charges or provider observations. Opt-in [matching-proposal cache hits](MATCHING-CACHE.md)
+also skip quota and historical telemetry; misses/refreshes retain current consent
+and reservation gates. Pricing, ledger retention and real-world model
 quality measurement remain planned; synthetic annotations still need human review.

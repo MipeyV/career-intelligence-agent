@@ -151,6 +151,18 @@ extraction_cache = Table(
     Column("stored_at", String, nullable=False),
     ForeignKeyConstraint(["job_id", "revision"], ["job_revisions.job_id", "job_revisions.number"]),
 )
+matching_proposal_cache = Table(
+    "matching_proposal_cache",
+    metadata,
+    Column("cache_key", String, primary_key=True),
+    Column("job_id", String, nullable=False),
+    Column("revision", Integer, nullable=False),
+    Column("identity", JSON, nullable=False),
+    Column("response", Text, nullable=False),
+    Column("response_sha256", String, nullable=False),
+    Column("stored_at", String, nullable=False),
+    ForeignKeyConstraint(["job_id", "revision"], ["job_revisions.job_id", "job_revisions.number"]),
+)
 inference_windows = Table(
     "inference_windows",
     metadata,
@@ -193,7 +205,7 @@ USAGE_COLUMNS = (
     ("usage_source", "VARCHAR"),
     ("usage_schema_version", "INTEGER"),
 )
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 class StorageError(RuntimeError):
@@ -302,7 +314,7 @@ def _engine(path: Path, *, readonly: bool = False):
 
 def _check_schema(connection, *, allow_legacy: bool = False):
     versions = list(connection.scalars(select(schema.c.version)))
-    if versions != [SCHEMA_VERSION] and not (allow_legacy and versions in ([3], [4], [5])):
+    if versions != [SCHEMA_VERSION] and not (allow_legacy and versions in ([3], [4], [5], [6])):
         raise StorageError("Unsupported database schema version")
 
 
@@ -361,6 +373,10 @@ class Store:
                                     "ALTER TABLE inference_reservations "
                                     f"ADD COLUMN {name} {sql_type}"
                                 )
+                        connection.execute(schema.update().values(version=6))
+                        version = [6]
+                    if version == [6]:
+                        matching_proposal_cache.create(connection)
                         connection.execute(schema.update().values(version=SCHEMA_VERSION))
                         tables = inspect(connection).get_table_names()
                     _check_schema(connection)

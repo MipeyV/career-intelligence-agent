@@ -350,9 +350,46 @@ used disposable synthetic databases; no real database, source/model request,
 model download or private-profile transmission was involved. Independent
 annotation review and broader model quality remain unvalidated.
 
+### 2.5e: opt-in private matching-proposal cache
+
+Implemented on `feat/phase-2-5-matching-proposal-cache`: `jobs match --cache`
+revalidates bound fixture or explicitly enabled local Ollama proposals through the
+existing matching validator. Full profile/policy snapshots, schemas, prompt,
+runtime, limits and fixture bytes or declared model digest/sharing settings enter
+the identity. Current consent, field-resolution and input gates precede lookup;
+every hit remains an unreviewed draft, with no score or approval. Local hits make
+no preflight/generation, reservation or historical usage replay. Misses/explicit
+refreshes retain normal budget gates; failed refresh keeps the old success.
+
+Schema 7 adds a separate potentially private revision-bound response cache. Legacy
+schema-3/4/5/6 reads remain read-only; successful saves migrate additively without
+collection recovery or budget changes. No writer lock spans inference. Concurrent
+misses may both execute, with first committed success retained unless refreshed.
+Rejected/unavailable entries fail closed without automatic inference; write failure
+retains a valid draft with a diagnostic. Existing extraction pruning leaves this
+table intact; private-proposal retention/deletion remains planned. No dependency,
+live inference, profile-sharing permission or reviewed-score mutation is added.
+See [docs/MATCHING-CACHE.md](docs/MATCHING-CACHE.md).
+
+Local verification on 2026-11-30 passed 1,034 offline base tests (three optional
+provider modules intentionally skipped) and 1,102 with the approved Ollama extra,
+Ruff lint/format, source/wheel builds and isolated base/extra wheel cache/proposal/
+reservation probes on Windows/Python 3.12.14. The 57 added cases cover full input
+invalidation, current consent/allowlist/input gates, declared digest, strict hit
+revalidation/corruption, failed refresh, shared quotas and usage isolation,
+concurrent first-success behavior, nested snapshots, legacy reads/migrations and
+rollback, backup/restore, extraction-prune isolation, safe CLI diagnostics and the
+real pinned SDK over mock HTTP without generation/preflight on hits. The unchanged
+16-case synthetic evaluator reported zero replay events and equal restored
+records; backup/restore integration tests passed. Hosted Windows/Ubuntu base/extra
+CI checks the PR. No live source/model call, download or private-profile
+transmission/storage occurred; only public synthetic profiles and disposable
+databases were used. Independent annotation review and model quality remain
+unvalidated.
+
 ### Remaining 2.5 work (planned)
 
-Pricing with attributable rates, automatic expiry/size limits, ledger retention and versioned caching of private-profile proposals remain planned. Provider-reported tokens are not independent measurements or tokenizer estimates; unavailable counters and costs stay unknown. Local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
+Pricing with attributable rates, automatic expiry/size limits and private-proposal/ledger retention remain planned. Provider-reported tokens are not independent measurements or tokenizer estimates; unavailable counters and costs stay unknown. Local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
 
 ## Phase 3: conditional LangGraph workflow and preparation
 

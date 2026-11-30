@@ -74,10 +74,10 @@ busy database, deletion mismatch or SQL/commit failure refuses/rolls back the wh
 batch with a safe storage diagnostic. Rows beyond the current batch are not
 validated. No source or collection-run recovery is performed.
 
-Schemas 4/5/6 use the existing cache table without upgrades. Schema 3 without that
+Schemas 4/5/6/7 use the existing cache table without upgrades. Schema 3 without that
 table is an empty cache and remains version 3 even with `--apply`. Inconsistent,
-unrecognized or unsupported schemas are refused. No new table, column, index or
-dependency is added. Normal collection/cache writers retain their own migration
+unrecognized or unsupported schemas are refused. This command adds no table, column, index or dependency. Schema 7 adds a separate
+private matching-proposal cache; this extraction-only command never deletes it. Normal collection/cache writers retain their own migration
 rules; this retention path never migrates implicitly.
 
 Pruning never invokes a model or refunds reserved calls/output ceilings, including

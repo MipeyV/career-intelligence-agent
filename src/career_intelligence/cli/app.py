@@ -62,6 +62,7 @@ from career_intelligence.shared.dates import exact_date
 from career_intelligence.shared.validation import ConfigurationError
 from career_intelligence.workflows.budgets import PersistentBudgetGate
 from career_intelligence.workflows.extraction import extract_with_cache
+from career_intelligence.workflows.matching_cache import matching_with_cache
 
 
 def _print_inference(result, budget):
@@ -180,6 +181,13 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Propose dimensions with configured local profile sharing",
     )
+    matching_parser.add_argument(
+        "--cache", action="store_true", help="Store private unreviewed proposals locally"
+    )
+    matching_parser.add_argument("--refresh-cache", action="store_true")
+    matching_parser.add_argument(
+        "--model-revision", help="Declared SHA-256 digest for cached Ollama"
+    )
     ranking_parser = jobs_commands.add_parser(
         "rank", help="Compare selected current reviews on the same assessed dimensions"
     )
@@ -226,6 +234,15 @@ def main(argv: list[str] | None = None) -> int:
     restore_parser.add_argument("--backup", type=Path, required=True)
     restore_parser.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == "jobs" and args.jobs_command == "match":
+        if (args.cache or args.refresh_cache or args.model_revision is not None) and (
+            args.template or args.review is not None
+        ):
+            matching_parser.error("cache options require --response-fixture or --ollama")
+        if args.refresh_cache and not args.cache:
+            matching_parser.error("--refresh-cache requires --cache")
+        if args.model_revision is not None and not (args.cache and args.ollama):
+            matching_parser.error("--model-revision requires --cache and --ollama")
     if args.command == "jobs" and args.jobs_command == "extract":
         if args.refresh_cache and not args.cache:
             extraction_parser.error("--refresh-cache requires --cache")
@@ -346,26 +363,56 @@ def main(argv: list[str] | None = None) -> int:
                     if args.ollama and loaded.settings.inference_budget is not None
                     else None
                 )
-                proposal = asyncio.run(
-                    propose_matching_local(
-                        revision,
-                        loaded.profile,
-                        policy,
-                        settings=loaded.settings.ollama,
-                        sharing=loaded.settings.matching_local,
-                        limits=loaded.settings.matching_proposals,
-                        budget=budget,
-                    )
-                    if args.ollama
-                    else replay_matching_proposal(
-                        revision,
-                        loaded.profile,
-                        policy,
-                        args.response_fixture,
-                        limits=loaded.settings.matching_proposals,
+                proposal = (
+                    None
+                    if args.cache
+                    else asyncio.run(
+                        propose_matching_local(
+                            revision,
+                            loaded.profile,
+                            policy,
+                            settings=loaded.settings.ollama,
+                            sharing=loaded.settings.matching_local,
+                            limits=loaded.settings.matching_proposals,
+                            budget=budget,
+                        )
+                        if args.ollama
+                        else replay_matching_proposal(
+                            revision,
+                            loaded.profile,
+                            policy,
+                            args.response_fixture,
+                            limits=loaded.settings.matching_proposals,
+                        )
                     )
                 )
-                _print_inference(proposal, budget)
+                if args.cache:
+                    envelope = asyncio.run(
+                        matching_with_cache(
+                            loaded.settings.database_path,
+                            revision,
+                            loaded.profile,
+                            policy,
+                            limits=loaded.settings.matching_proposals,
+                            fixture=args.response_fixture,
+                            settings=loaded.settings.ollama if args.ollama else None,
+                            sharing=loaded.settings.matching_local if args.ollama else None,
+                            model_revision=args.model_revision,
+                            refresh=args.refresh_cache,
+                            budget=budget,
+                        )
+                    )
+                    proposal = envelope.result
+                    _print_inference(envelope, budget)
+                    if envelope.cache_status in {"rejected", "unavailable", "write_failed"}:
+                        print(
+                            json.dumps(
+                                {"event": "matching_cache_failed", "status": envelope.cache_status}
+                            ),
+                            file=sys.stderr,
+                        )
+                else:
+                    _print_inference(proposal, budget)
                 if proposal.status != "complete":
                     print(
                         json.dumps(

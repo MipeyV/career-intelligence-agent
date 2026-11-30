@@ -94,7 +94,7 @@ def read_budget(path: Path, policy: InferenceBudgetPolicy) -> BudgetUsage:
                 column["name"]
                 for column in inspect(connection).get_columns("inference_reservations")
             }
-            has_usage = version == 6
+            has_usage = version >= 6
             if has_usage and not {name for name, _ in USAGE_COLUMNS} <= columns:
                 raise StorageError("Inference usage schema is incomplete")
             row = (

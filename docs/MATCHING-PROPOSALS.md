@@ -5,7 +5,9 @@
 contract needed before automatic dimension analysis. No model endpoint is selected,
 no profile is transmitted, and a fixture replay does not measure model quality.
 The separately gated [local Ollama mode](LOCAL-MATCHING.md) was added in 2.3c;
-fixture replay retains its offline behavior.
+fixture replay retains its offline behavior. Separate opt-in
+[private proposal caching](MATCHING-CACHE.md) revalidates every hit and preserves
+the unreviewed boundary; it does not transmit a profile or approve interpretations.
 
 ## Replay the synthetic response
 

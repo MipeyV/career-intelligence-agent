@@ -22,3 +22,8 @@ class ExtractionCacheIdentity(StructuredModel):
     @property
     def key(self) -> str:
         return canonical_hash(self.model_dump(mode="json"))
+
+
+class MatchingCacheIdentity(ExtractionCacheIdentity):
+    profile_sha256: Digest
+    policy_sha256: Digest

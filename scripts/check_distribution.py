@@ -95,7 +95,7 @@ def main() -> None:
         assert "--ollama" in extraction_help
         assert "--cache" in extraction_help and "--refresh-cache" in extraction_help
         cache_smoke = (
-            "import asyncio; from pathlib import Path; "
+            "import asyncio, json; from pathlib import Path; "
             "from career_intelligence.config import load_configuration; "
             "from career_intelligence.collection.service import preview; "
             "from career_intelligence.persistence.sqlite import Store, list_jobs, get_revision; "
@@ -124,7 +124,20 @@ def main() -> None:
             "apply_request = request.model_copy(update={'apply': True}); "
             "assert prune_extractions(path, apply_request).deleted == 1; "
             "assert prune_extractions(path, request).scanned == 0; "
-            "assert get_revision(path, job['id']) == revision"
+            "assert get_revision(path, job['id']) == revision; "
+            "from career_intelligence.workflows.matching_cache import matching_with_cache; "
+            "from career_intelligence.analysis.matching.service import DIMENSIONS, load_policy; "
+            f"policy = load_policy(Path({str(root / 'conf/matching.example.yml')!r})); "
+            "fixture = Path('matching-response.json'); "
+            "fixture.write_text(json.dumps({'schema_version': 1, "
+            "'assessments': dict.fromkeys(DIMENSIONS)}), encoding='utf-8'); "
+            "first = asyncio.run(matching_with_cache(path, revision, config.profile, policy, "
+            "fixture=fixture, limits=config.settings.matching_proposals)); "
+            "second = asyncio.run(matching_with_cache(path, revision, config.profile, policy, "
+            "fixture=fixture, limits=config.settings.matching_proposals)); "
+            "assert first.cache_status == 'stored' and second.cache_status == 'hit'; "
+            "assert second.result.provider_attempts == 0 and second.result.fixture_reads == 1; "
+            "assert second.result.draft_review['reviewed_by'] is None"
         )
         run(str(python), "-c", cache_smoke, cwd=directory, env=env)
         retention_help = run(
@@ -217,6 +230,7 @@ asyncio.run(check())
         assert "--policy" in matching_help and "--review" in matching_help
         assert "--response-fixture" in matching_help
         assert "--ollama" in matching_help
+        assert "--cache" in matching_help and "--model-revision" in matching_help
         matching_smoke = (
             "from pathlib import Path; "
             "from career_intelligence.config import load_configuration; "

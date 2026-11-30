@@ -47,6 +47,7 @@ src/career_intelligence/
         sqlite.py             # identity, revisions, lifecycle, queries and filter persistence
         backup.py             # verified SQLite backup/restore
         extraction_cache.py   # bounded transactional derived-response cache
+        matching_cache.py     # separate potentially private unreviewed proposal cache
         cache_retention.py    # explicit keyset batches; preview or atomic deletion
         inference_budget.py   # transactional shared reservations and read-only usage
         provider_usage.py     # bounded scalar observations and SQL aggregation
@@ -69,7 +70,7 @@ src/career_intelligence/
         budgeted.py           # provider-neutral reserve/finish protocol wrapper
         usage.py              # strict raw Ollama telemetry decoding; no SDK import
     shared/
-        analysis_cache.py     # versioned source-only extraction cache identity
+        analysis_cache.py     # separate extraction and full-profile proposal identities
         cache_retention.py    # strict cutoff, batch and retention-report contracts
         inference_budget.py   # reservations, coverage and versioned budget reports
         provider_usage.py     # strict nullable provider-reported counter contract
@@ -82,7 +83,8 @@ src/career_intelligence/
     evaluation/
         service.py            # offline synthetic benchmark and recovery evaluation
     workflows/
-        extraction.py         # explicit cache orchestration; no lock during provider awaits
+        extraction.py         # explicit source-only cache orchestration
+        matching_cache.py     # opt-in private draft cache after consent/input gates
         budgets.py            # configured single-invocation persistent budget gates
 ```
 
@@ -255,6 +257,20 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
 
 ## 7. Trade-offs and deployment assumptions
+
+Increment 2.5e adds a separate opt-in cache for potentially private matching
+proposals. A small workflow wraps the provider protocol; the matching service
+accepts a provider decorator and still imports no persistence/workflow package.
+Lookup runs inside generation, after current consent/allowlist/input gates and
+outside budget reservation on hits. Keys bind full profile/policy snapshots,
+request/result schemas, prompt, runtime, limits and fixture bytes or declared
+model digest plus local sharing/provider settings. Every hit re-enters the existing
+validator; only complete grounded drafts are stored, never approval or scores.
+Schema 7 adds a separate revision-bound table, preserving read-only schemas
+3/4/5/6 and collection state during cache-only writes. Transactions retain the
+first concurrent success unless explicitly refreshed, with no writer lock during
+inference. Hits neither reserve quota nor replay telemetry. Existing extraction
+pruning leaves this private table intact. See [the private-cache contract](docs/MATCHING-CACHE.md).
 
 Increment 2.5d adds explicit derived-cache retention with a separate CLI module,
 shared request/report contracts and a small persistence service. Default preview
