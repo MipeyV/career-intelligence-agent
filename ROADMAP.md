@@ -427,7 +427,49 @@ involved. Independent annotation review and model quality remain unvalidated.
 
 Pricing with attributable rates, automatic expiry/size limits and ledger retention remain planned. Provider-reported tokens are not independent measurements or tokenizer estimates; unavailable counters and costs stay unknown. Local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
 
+## Real-source pilot 1: manual use and Unicode output
+
+Implemented on `feat/real-source-pilot` after explicit user opt-in. Verified
+Anthropic's Greenhouse token through official careers links and performed one
+bounded public API collection into a fresh isolated database with the committed
+synthetic profile: 630/630 normalized rows, complete source, no collection issues.
+Exact stored-snapshot replay produced zero additional events, and backup/restore
+matched. Three exploratory cases were selected for human review; two uncertain
+opportunities remained reviewable and an explicit Staff title followed the
+configured discovery exclusion. No eligibility or matching score was invented.
+
+The first command persisted successfully but failed during CP1252 JSON printing.
+The CLI now uses ASCII-safe escaping for model-based JSON, preserving decoded
+Unicode values, source data, schemas and hashes. Four subprocess cases reproduce
+the boundary with multilingual/symbol/emoji data and cached/uncached output;
+isolated wheel validation includes the legacy-encoding path. A reconstructed API
+envelope from stored raw records replayed offline after the fix, without another
+collection request or a claim of retained original HTTP bytes.
+
+Two source-only local `qwen2.5-coder:7b` trials returned `invalid_output`, each with
+1,024 reported output tokens. Both charges remain; no output was repaired, cached
+or approved, and no extra attempt or budget reset was made. Cost stays unknown.
+The model's exact failure cause and broader quality remain unestablished. Local
+review templates retain null reviewer/date fields. Runtime data stay ignored,
+and all shipped watchlist sources remain disabled; a disabled Anthropic reference
+records the verified one-time scope without enabling recurring access or reuse.
+See [docs/REAL-SOURCE-PILOT.md](docs/REAL-SOURCE-PILOT.md).
+
+Offline validation on 2026-11-30 passed 1,073 base tests (three optional provider
+modules intentionally skipped) and 1,141 with the approved Ollama extra, Ruff
+lint/format, source/wheel builds and isolated base/extra wheel probes including
+forced CP1252 JSON output on Windows/Python 3.12.14. The four new process cases
+cover preview/persistence and cached/uncached proposal output with lossless Unicode
+round-trips and no duplicate events on replay. The unchanged 16-case synthetic
+evaluator reported zero replay events and equal restored records; backup/restore
+integration tests passed. Hosted Windows/Ubuntu base/extra CI checks the PR without
+live source/model requests. The real pilot is recorded separately from synthetic
+validation; both source-only inference failures and pending human review are retained.
+
 ## Phase 3: conditional LangGraph workflow and preparation
+
+The real-source operational pilot is recorded above; it does not satisfy
+model-quality or human-review gates by itself.
 
 Wrap stable services in a single explicit graph. Route only new/materially changed or deliberately invalidated analyses to LLM calls. Skip excluded and explicitly ineligible cases; preserve uncertain cases. Produce personalized plans for 2, 5, 10 and 20 hours with all requested preparation categories and attributable company-specific claims. Add a local notification payload contract containing job details, dates, eligibility, score/coverage, compensation source, strengths, gaps, preparation, priority, and official application link.
 

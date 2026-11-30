@@ -44,6 +44,17 @@ With no source selection, all enabled sources are processed sequentially. The fi
 
 ## Interpret failures
 
+Machine-readable JSON uses ASCII-safe escaping so redirected Windows CP1252 pipes
+can carry arbitrary Unicode source/profile text without changing decoded values.
+Plain-text table display still depends on the terminal's encoding. JSON file
+encoding chosen by a shell/redirection tool is separate from decoded JSON values.
+
+Persistence commits before final stdout delivery. If a command fails while writing
+output, inspect the stored run/jobs/events before retrying; a nonzero exit does
+not prove that nothing was saved. The first [real-source pilot](REAL-SOURCE-PILOT.md)
+exposed this distinction and records the fix, exact replay and both unsuccessful
+local extraction trials separately from collection success.
+
 | Exit code | Meaning and recovery |
 | --- | --- |
 | 0 | Requested operation completed successfully |

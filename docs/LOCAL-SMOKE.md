@@ -6,6 +6,11 @@ No model was downloaded, no candidate profile was loaded or transmitted, and no
 existing application database was used. Each invocation made one provider attempt,
 with no automatic retries. Failed outputs remained rejected.
 
+The separate [2026-11-30 real-source pilot](REAL-SOURCE-PILOT.md) used the existing
+CLI on public descriptions, rather than changing this synthetic-only smoke
+command. Both real-source extraction attempts were rejected. The short synthetic
+success below remains a compatibility observation, not evidence of general quality.
+
 ## Environment and input
 
 - Windows, project CPython 3.12.14; Ollama CLI reported 0.40.19.

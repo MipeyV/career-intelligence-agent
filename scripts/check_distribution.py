@@ -81,6 +81,27 @@ def main() -> None:
             env=env,
         )
         assert json.loads(output)["event"] == "configuration_valid"
+        unicode_fixture = json.loads(
+            (root / "tests/fixtures/greenhouse/initial.json").read_text(encoding="utf-8")
+        )
+        unicode_title = "Synthetic \u2265 research \u6771\u4eac \U0001f9ea"
+        unicode_fixture["jobs"][0]["title"] = unicode_title
+        unicode_path = directory / "unicode-fixture.json"
+        unicode_path.write_text(json.dumps(unicode_fixture, ensure_ascii=False), encoding="utf-8")
+        unicode_output = run(
+            str(python),
+            "-c",
+            entry_point_script,
+            "collect",
+            "--config",
+            str(root / "conf/settings.yml"),
+            "--fixture",
+            str(unicode_path),
+            cwd=directory,
+            env=dict(env, PYTHONUTF8="0", PYTHONIOENCODING="cp1252:strict"),
+        )
+        assert unicode_output.isascii()
+        assert json.loads(unicode_output)["snapshots"][0]["records"][0]["title"] == unicode_title
         extraction_help = run(
             str(python),
             "-c",

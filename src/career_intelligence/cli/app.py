@@ -67,7 +67,7 @@ from career_intelligence.workflows.matching_cache import matching_with_cache
 
 def _print_inference(result, budget):
     if budget is None:
-        print(result.model_dump_json())
+        print(json.dumps(result.model_dump(mode="json")))
         return
     print(
         json.dumps(
@@ -281,7 +281,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         loaded = load_configuration(args.config)
         if args.command == "cache":
-            print(run_cache_command(args, loaded.settings.database_path).model_dump_json())
+            print(
+                json.dumps(
+                    run_cache_command(args, loaded.settings.database_path).model_dump(mode="json")
+                )
+            )
             return 0
         if args.command == "budget":
             if loaded.settings.inference_budget is None:
@@ -569,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
                         ),
                         file=sys.stderr,
                     )
-            print(result.model_dump_json())
+            print(json.dumps(result.model_dump(mode="json")))
             return result.exit_code
     except ConfigurationError as exc:
         print(json.dumps({"event": "configuration_error", "message": str(exc)}), file=sys.stderr)
