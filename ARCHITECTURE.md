@@ -56,6 +56,7 @@ src/career_intelligence/
         filtering.py          # conservative deterministic discovery filters
         extraction.py         # quoted extraction validation and provider-neutral orchestration
         extraction_review.py  # bound local reference documents; no provider or scoring
+        extraction_comparison.py # mechanical exact evidence differences; no quality score
         eligibility.py        # locally reviewed requirements and scoped assessment
         matching/
             service.py        # reviewed dimensions, evidence and deterministic aggregation
@@ -67,7 +68,7 @@ src/career_intelligence/
             packages.py       # reviewed memberships, alternatives and individual bound checks
     providers/
         contracts.py          # structured request/protocol and safe provider errors
-        fixture.py            # bounded local response replay
+        fixture.py            # bounded replay and separate single-use byte snapshot
         ollama.py             # optional local adapter; lazy SDK imports
         budgeted.py           # provider-neutral reserve/finish protocol wrapper
         usage.py              # strict raw Ollama telemetry decoding; no SDK import
@@ -86,6 +87,7 @@ src/career_intelligence/
         service.py            # offline synthetic benchmark and recovery evaluation
     workflows/
         extraction.py         # explicit source-only cache orchestration
+        extraction_replay.py  # read-only reference/fixture snapshot and safe audit report
         matching_cache.py     # opt-in private draft cache after consent/input gates
         budgets.py            # configured single-invocation persistent budget gates
 ```
@@ -270,6 +272,17 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
 
 ## 7. Trade-offs and deployment assumptions
+
+Offline reference replay composes the existing strict extraction validator with a
+separate single-use fixture snapshot adapter and pure evidence comparator. Reference
+and current input checks precede fixture reads; revision/reference/limits snapshots
+are private across awaits. Reports bind actual bytes, current request/limits and
+comparison/runtime versions, while explicitly declining historical generation
+provenance. Unknown/pending references do not yield agreement; exact multiset quote
+differences ignore ordering/confidence without judging semantics or producing a
+score. No source/cache/budget writes or new inference/dependency occurs, and legacy
+fixture/native/cache/prompt contracts retain their behavior. See
+[the replay guide](docs/EXTRACTION-REPLAY.md).
 
 Source-reference preparation adds `analysis/extraction_review.py` and a small
 CLI composition module. Schema-1 documents bind the exact source/native schema

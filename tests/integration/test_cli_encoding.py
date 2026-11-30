@@ -133,3 +133,21 @@ def test_reference_export_survives_cp1252_without_changing_source(
     assert result.returncode == 0 and not result.stderr and result.stdout.isascii()
     assert json.loads(result.stdout)["source"]["title"] == TEXT
     assert database.read_bytes() == before
+    reference = tmp_path / "unicode-reference.json"
+    reference.write_bytes(result.stdout)
+    replay = legacy_cli(
+        "jobs",
+        "extraction-review",
+        "--config",
+        str(settings),
+        "--job-id",
+        job["id"],
+        "--review",
+        str(reference),
+        "--response-fixture",
+        str(repository_root / "tests/fixtures/extraction/initial-response.json"),
+        cwd=tmp_path,
+    )
+    assert replay.returncode == 0 and not replay.stderr and replay.stdout.isascii()
+    assert json.loads(replay.stdout)["comparison"]["status"] == "pending_review"
+    assert database.read_bytes() == before

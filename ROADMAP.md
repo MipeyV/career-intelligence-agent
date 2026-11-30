@@ -560,6 +560,42 @@ database bytes. The unchanged synthetic evaluator ran 16 cases with zero model
 calls, zero replay events and backup/restore equality; its assistant-authored
 labels still await human review. CI adds command-help validation without inference.
 
+## Offline extraction-reference evidence replay
+
+Implemented on `feat/extraction-reference-replay` after user continuation.
+The optional `--response-fixture` on `jobs extraction-review --review` reuses the
+strict native extraction validator and a separate single-use bounded byte adapter.
+Reference/source/schema checks precede response access; input limits precede its
+read. Revision, nested reference and limit snapshots survive caller mutations
+across awaits. Safe reports bind exact complete bytes, current full request/limits,
+reference contents, comparison version and Python/Pydantic runtime. Oversized or
+unavailable data has no claimed full digest; historical generation stays unverified.
+
+Pending references are not compared, and null expected fields never become
+agreement or negative labels. Known fields compare exact evidence multisets,
+ignoring confidence/order but retaining multiplicity and empty/quoted distinctions.
+Valid alternatives are differences to review, not semantic errors. Unsupported
+candidate evidence in any field rejects the whole response. There are no quality
+scores, inferred labels, approvals, model calls, retries or persistent state/cache/
+budget writes. Legacy fixture/native/prompt/cache contracts are preserved.
+
+Four CLI paths were demonstrated on existing assistant-authored synthetic fixtures
+in a new disposable database: pending, same evidence, valid different evidence and
+malformed JSON rejection. Review/replay preserved database bytes; backup/restore
+matched. All three real database hashes and three real reference files remained
+unchanged. Real annotations stay pending, and old failed model responses were not
+reconstructed from envelopes. See [the replay guide](docs/EXTRACTION-REPLAY.md).
+
+Verification passed 1,209 base tests (three optional-provider modules skipped) and
+1,282 with the approved Ollama extra, including 40 added cases. Ruff lint/format,
+offline source/wheel build and isolated base/extra wheel checks passed. Tests
+cover safe native failures, unknown/pending gates, exact comparisons, byte limits,
+single-read digests, full request hashes, mutation across awaits, CP1252 output,
+legacy fixture behavior and read-only SQLite. The unchanged synthetic evaluator
+ran 16 cases with zero model calls, zero replay events and backup/restore equality;
+its assistant-authored labels still await independent human review. This remains
+a Phase 2 review aid; broader semantic/model and Phase 6 evaluations are pending.
+
 ## Phase 3: conditional LangGraph workflow and preparation
 
 The real-source operational pilot is recorded above; it does not satisfy
