@@ -1,4 +1,5 @@
-# Watchlist from the project brief. No board token has been guessed or verified.
+# Watchlist from the project brief. Sources stay disabled by default.
+# Reviewed tokens retain their verification scope; see docs/REAL-SOURCE-PILOT.md.
 # Add a source only after reviewing the official careers page and access conditions.
 schema_version: 1
 companies:
@@ -25,7 +26,14 @@ companies:
   - key: anthropic
     name: Anthropic
     category: big-tech-ai
-    disabled_reason: Official source not yet verified
+    disabled_reason: One-time public API pilot verified; recurring collection remains disabled
+    sources:
+      - key: anthropic-greenhouse
+        provider: greenhouse
+        board_token: anthropic
+        official_careers_url: https://www.anthropic.com/careers/jobs
+        enabled: false
+        disabled_reason: Reviewed for a bounded personal pilot; recurring access and reuse remain pending
   - key: apple
     name: Apple
     category: big-tech-ai

@@ -131,6 +131,17 @@ On 2026-11-25, a single unauthenticated GET for Datadog's public Greenhouse boar
 
 ### Normalized posting
 
+The 2026-11-30 [real-source pilot](docs/REAL-SOURCE-PILOT.md) verified the Anthropic
+token from official careers links and one bounded public API collection: 630/630
+rows normalized and persisted, exact replay created zero additional events, and
+backup/restore matched. All shipped sources stay disabled. Windows CP1252 exposed
+an output error after persistence; model-based CLI JSON now uses lossless ASCII
+escaping, consistent with other JSON commands. Schemas, source text and hashes
+remain unchanged. Two source-only local extraction attempts were rejected, with
+no cache or approved interpretation; broader model quality and human review
+remain pending. This does not extend the synthetic live-smoke script or authorize
+recurring access, private-profile sharing or new infrastructure.
+
 Pydantic defines one extensible public schema. Required identity comes from the adapter; other fields remain null when unavailable. Empty lists mean an explicitly empty set, while null means unreported. A date with unknown time keeps its precision; use UTC for internal observation timestamps.
 
 | Group | Fields |
