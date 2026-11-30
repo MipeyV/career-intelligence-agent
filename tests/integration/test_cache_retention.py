@@ -418,7 +418,7 @@ def test_silently_skipped_delete_rolls_back_whole_batch(cache):
     assert contents(path) == before
 
 
-@pytest.mark.parametrize("version", [1, 2, 7])
+@pytest.mark.parametrize("version", [1, 2, 8])
 def test_unsupported_schemas_are_refused_without_upgrade(cache, version):
     _, path, _ = cache
     with sqlite3.connect(path) as connection:

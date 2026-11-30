@@ -361,6 +361,7 @@ def test_cache_migration_preserves_legacy_read_only_behavior_and_collection_stat
         connection.execute("DROP TABLE inference_reservations")
         connection.execute("DROP TABLE inference_windows")
         connection.execute("DROP TABLE extraction_cache")
+        connection.execute("DROP TABLE matching_proposal_cache")
         connection.execute("UPDATE schema_version SET version=3")
         connection.execute("UPDATE collection_runs SET status='running'")
     jobs, changes, before = list_jobs(path), list_changes(path), path.read_bytes()
@@ -377,7 +378,7 @@ def test_cache_migration_preserves_legacy_read_only_behavior_and_collection_stat
     assert main(args) == 0 and path.read_bytes() == before
     assert invoke(cached_job).cache_status == "stored"
     with sqlite3.connect(path) as connection:
-        assert connection.execute("SELECT version FROM schema_version").fetchone() == (6,)
+        assert connection.execute("SELECT version FROM schema_version").fetchone() == (7,)
         assert connection.execute("SELECT DISTINCT status FROM collection_runs").fetchall() == [
             ("running",)
         ]
@@ -532,6 +533,7 @@ def test_failed_migration_rolls_back_without_damaging_legacy_data(cached_job):
         connection.execute("DROP TABLE inference_reservations")
         connection.execute("DROP TABLE inference_windows")
         connection.execute("DROP TABLE extraction_cache")
+        connection.execute("DROP TABLE matching_proposal_cache")
         connection.execute("UPDATE schema_version SET version=3")
     before = list_jobs(path), list_changes(path)
 

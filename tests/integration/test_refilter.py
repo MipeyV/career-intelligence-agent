@@ -76,10 +76,11 @@ def test_migrate_schema_two(config_files):
                 table.drop(connection)
             extraction_cache.drop(connection)
             filter_decisions.drop(connection)
+            connection.exec_driver_sql("DROP TABLE matching_proposal_cache")
             connection.execute(schema.update().values(version=2))
     with Store(db) as store:
         with store.engine.connect() as connection:
-            assert connection.scalar(select(schema.c.version)) == 6
+            assert connection.scalar(select(schema.c.version)) == 7
             assert connection.scalar(select(func.count()).select_from(filter_decisions)) == 0
 
 

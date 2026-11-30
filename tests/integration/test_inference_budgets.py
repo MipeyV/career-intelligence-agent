@@ -604,6 +604,7 @@ def test_legacy_four_reads_stay_read_only_and_budget_migration_is_atomic(
     with sqlite3.connect(path) as connection:
         connection.execute("DROP TABLE inference_reservations")
         connection.execute("DROP TABLE inference_windows")
+        connection.execute("DROP TABLE matching_proposal_cache")
         connection.execute("UPDATE schema_version SET version=4")
     before = path.read_bytes()
     assert read_budget(path, policy()).status == "not_started" and path.read_bytes() == before

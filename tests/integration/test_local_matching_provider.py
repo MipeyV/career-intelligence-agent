@@ -15,8 +15,63 @@ from career_intelligence.config import (
     OllamaSettings,
     load_configuration,
 )
-from career_intelligence.persistence.sqlite import list_jobs
+from career_intelligence.persistence.sqlite import get_revision, list_jobs
 from career_intelligence.providers.ollama import OllamaProvider
+from career_intelligence.workflows.matching_cache import matching_with_cache
+
+
+@pytest.mark.parametrize("counts", [{}, {"prompt_eval_count": 10, "eval_count": 5}])
+def test_cached_matching_uses_real_pinned_sdk_then_no_preflight_or_generation(
+    context, config_files, repository_root, capsys, counts
+):
+    settings = config_files[0]
+    assert (
+        main(
+            [
+                "collect",
+                "--config",
+                str(settings),
+                "--fixture",
+                str(repository_root / "tests/fixtures/greenhouse/matching.json"),
+                "--persist",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    path = load_configuration(settings).settings.database_path
+    revision = get_revision(path, list_jobs(path)[0]["id"])
+
+    async def handler(request):
+        if request.url.path == "/api/show":
+            return httpx.Response(200, json=local_info())
+        return httpx.Response(200, json=chat(context[3], **counts))
+
+    transport = Transport(handler)
+
+    def invoke():
+        return asyncio.run(
+            matching_with_cache(
+                path,
+                revision,
+                context[1],
+                context[2],
+                limits=MatchingProposalLimits(),
+                settings=OllamaSettings(model="example:local"),
+                sharing=MatchingLocalSettings(
+                    share_profile=True, profile_fields=["skills.0.name", "skills.0.evidence.0"]
+                ),
+                model_revision="a" * 64,
+                transport=transport,
+            )
+        )
+
+    first = invoke()
+    assert first.cache_status == "stored" and first.result.status == "complete"
+    assert transport.closed and len(transport.requests) == 2
+    second = invoke()
+    assert second.cache_status == "hit" and second.result.provider_attempts == 0
+    assert len(transport.requests) == 2 and second.result.draft_review["reviewed_by"] is None
 
 
 @pytest.fixture

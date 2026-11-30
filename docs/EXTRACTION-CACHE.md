@@ -6,8 +6,9 @@ response through the normal extraction service, without calling the provider.
 This does not authenticate a review, prove semantic correctness or improve measured
 model quality. Extraction still cannot modify source facts or candidate profiles.
 
-Only source-only extraction is supported in this increment. Matching proposals,
-reviewed assessments, rankings and compensation are not cached. Per-request limits
+This workflow caches source-only extraction. Separately opt-in
+[private matching proposals](MATCHING-CACHE.md) have their own table and bindings;
+reviewed assessments, rankings and compensation remain uncached. Per-request limits
 remain enforced; configured [inference reservations](INFERENCE-BUDGETS.md) now bound
 shared attempt slots and requested output ceilings. Separate
 [provider observations](PROVIDER-USAGE.md) can record current attempts; cache hits
@@ -118,10 +119,9 @@ encryption, automatic expiry or total database-size cap. Explicit bounded
 [cache pruning](CACHE-RETENTION.md) is available separately; it preserves source
 history, reservations and provider counters.
 
-Version-3/4/5 databases stay readable by source queries and unbudgeted uncached
-extraction without an implicit write. The current schema is 6, adding nullable
-provider observations to separate budget
-tables after the schema-4 cache table. A cache save, eligible budget reservation or
+Version-3/4/5/6 databases stay readable by source queries and unbudgeted uncached
+extraction without an implicit write. The current schema is 7, adding a separate matching-proposal cache after nullable
+provider observations and the schema-4 extraction cache table. A cache save, eligible budget reservation or
 normal collection writer migrates additively. Version-1/2 databases still require
 their normal writer migration.
 Failed migration rolls back. A cache-only writer does not mark collection runs as
@@ -154,5 +154,5 @@ exit 2. Cache diagnostics never contain raw responses or request text.
 
 Validation uses public synthetic fixtures and mocked local providers. Default CI
 performs no live source/model calls. Independent annotation review, real-world model
-quality, pricing, automatic retention and caching of private-profile
-analyses remain pending. Shared reservation budgets are implemented separately.
+quality, pricing and automatic retention remain pending. Private proposals
+now have their own opt-in cache. Shared reservation budgets are implemented separately.

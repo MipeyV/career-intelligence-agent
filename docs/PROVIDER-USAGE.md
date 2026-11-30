@@ -114,7 +114,7 @@ without silently changing the window's fixed reservation policy.
 
 Schema 6 adds nullable usage columns to reservation rows. Existing schema-5 charges,
 states and policies remain intact, with unknown observations. Source/cache reads
-support schemas 3/4/5 without migration; schema-5 budget inspection also remains
+support schemas 3/4/5/6 without migration; schema-5 budget inspection also remains
 read-only and does not infer usage from reserved ceilings. Normal writers or
 eligible reservations migrate additively under the existing writer lock. Partial
 or failed migration rolls back/refuses inference. No lock spans the provider await,
@@ -131,5 +131,6 @@ Validation uses public synthetic data, mocked HTTP and the pinned optional clien
 No live inference, private-profile transmission, model download, paid service,
 price lookup or independent hardware/tokenizer measurement was performed. Usage
 provenance does not validate semantic extraction/matching quality. Actual pricing,
-budget-ledger retention and private-profile analysis caching remain separate planned work.
+budget-ledger retention and private-proposal retention remain separate planned work. Private proposal
+caching has a separate [opt-in contract](MATCHING-CACHE.md).
 Explicit [extraction-cache pruning](CACHE-RETENTION.md) never deletes these observations or charges.
