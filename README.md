@@ -8,6 +8,12 @@ A personal job monitoring and career recommendation system, designed to grow int
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions and [ROADMAP.md](ROADMAP.md) for independently testable milestones and MVP acceptance criteria. [AGENTS.md](AGENTS.md) defines implementation rules for future contributors.
 
+`jobs extraction-review` now prepares source-bound annotation documents and checks
+their citations offline without changing source/cache/budget state. Three public
+pilot documents are ready for annotation, with all fields unknown and human review
+pending. This is preparation for evaluation, not measured model quality. See
+[the reference guide](docs/EXTRACTION-REVIEW.md).
+
 ## Source organization
 
 `src/career_intelligence/` groups code into `collection`, `persistence`, `analysis` (including matching and compensation), `providers`, `cli`, `shared`, `evaluation` and `workflows`. Configuration models remain in `config.py`. See the [implemented layout and import boundaries](ARCHITECTURE.md#2-package-layout) before adding a module. The CLI entry point stays `career_intelligence.cli:main`; internal Python imports use the new package paths.

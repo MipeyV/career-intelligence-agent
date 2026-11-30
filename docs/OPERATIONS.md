@@ -105,6 +105,10 @@ Phase 1 retains all source snapshots, raw evidence, revisions and events until t
 
 The synthetic evaluation report includes observed latency, item counts, replay duplicate events and failure outcomes. Reproduce it with `uv run --locked --offline python scripts/evaluate.py`. Human annotation review and evaluation on real-source held-out cases remain pending.
 
+For extraction annotation preparation, use the separate read-only
+[`jobs extraction-review` command](EXTRACTION-REVIEW.md). Its pending/declared
+reference checks do not authenticate human review or produce quality metrics.
+
 ## Validation
 
 CI runs locked installation, offline tests, lint/format, CLI collection/filter/history commands, the synthetic benchmark, backup/restore checks, package build and installed-wheel validation on Windows and Ubuntu.

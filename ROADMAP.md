@@ -526,6 +526,40 @@ The unchanged synthetic evaluator ran 16 cases with zero model calls, zero repla
 events and backup/restore equality; assistant-authored labels await human review.
 Default tests and CI perform no live inference.
 
+## Source-bound extraction reference preparation
+
+Implemented on `feat/extraction-review-pack` after user continuation.
+`jobs extraction-review --template` exports the selected source, bounded quote aids
+and a schema-1 reference whose expected fields/reviewer/date remain null. The
+separate `--review` path checks job/revision/fingerprint, exact source, full native
+schema and every passage/fact, including pending/explicit-empty evidence. Local
+declarations have explicit provenance and never authenticate a human or establish
+semantics. Null remains unknown, never an annotated negative. Reports expose fixed
+field states and hashes, without scores or automatic downstream consumption.
+
+Generation/loading are bounded to 1 MiB; source fields are refused rather than
+truncated. Malformed/duplicate/nonfinite JSON, invalid metadata and stale/evidence
+failures use safe diagnostics. Both paths read one revision without provider,
+fixture, cache, budget, migration or collection-recovery operations. The domain
+service and small CLI module preserve the package boundaries. Existing extraction,
+matching, source/cache/budget contracts and dependencies remain unchanged.
+
+Three public pilot documents were prepared under ignored local state with all 45
+expected fields unknown, null reviewer/date and pending status. All three prior
+database hashes were unchanged; zero model calls or collection requests occurred.
+The previous failed trials remain recorded. Human annotation and later model
+evaluation remain pending; this is a Phase 2 review aid, not the Phase 6 hybrid
+benchmark or a numerical quality gate. See [the guide](docs/EXTRACTION-REVIEW.md).
+
+Verification passed 1,169 base tests (three optional-provider modules skipped) and
+1,242 with the approved Ollama extra, including 39 added cases. Ruff lint/format,
+offline source/wheel builds and isolated base/extra wheel checks passed. Tests
+cover source/schema bindings, all quote kinds, unknowns, metadata/provenance,
+safe errors, the 1 MiB LF/CRLF boundary, real CP1252 subprocess output and read-only
+database bytes. The unchanged synthetic evaluator ran 16 cases with zero model
+calls, zero replay events and backup/restore equality; its assistant-authored
+labels still await human review. CI adds command-help validation without inference.
+
 ## Phase 3: conditional LangGraph workflow and preparation
 
 The real-source operational pilot is recorded above; it does not satisfy
