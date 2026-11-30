@@ -358,6 +358,8 @@ def test_inputs_are_snapshotted_across_awaits(cached_job, monkeypatch):
 def test_cache_migration_preserves_legacy_read_only_behavior_and_collection_state(cached_job):
     settings, path, revision, response = cached_job
     with sqlite3.connect(path) as connection:
+        connection.execute("DROP TABLE inference_reservations")
+        connection.execute("DROP TABLE inference_windows")
         connection.execute("DROP TABLE extraction_cache")
         connection.execute("UPDATE schema_version SET version=3")
         connection.execute("UPDATE collection_runs SET status='running'")
@@ -375,7 +377,7 @@ def test_cache_migration_preserves_legacy_read_only_behavior_and_collection_stat
     assert main(args) == 0 and path.read_bytes() == before
     assert invoke(cached_job).cache_status == "stored"
     with sqlite3.connect(path) as connection:
-        assert connection.execute("SELECT version FROM schema_version").fetchone() == (4,)
+        assert connection.execute("SELECT version FROM schema_version").fetchone() == (5,)
         assert connection.execute("SELECT DISTINCT status FROM collection_runs").fetchall() == [
             ("running",)
         ]
@@ -527,6 +529,8 @@ def test_damaged_cache_schema_fails_closed_without_inference(damage, cached_job,
 def test_failed_migration_rolls_back_without_damaging_legacy_data(cached_job):
     path = cached_job[1]
     with sqlite3.connect(path) as connection:
+        connection.execute("DROP TABLE inference_reservations")
+        connection.execute("DROP TABLE inference_windows")
         connection.execute("DROP TABLE extraction_cache")
         connection.execute("UPDATE schema_version SET version=3")
     before = list_jobs(path), list_changes(path)

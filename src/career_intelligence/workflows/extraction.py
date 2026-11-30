@@ -17,7 +17,11 @@ from career_intelligence.persistence.extraction_cache import (
     save_extraction,
 )
 from career_intelligence.persistence.sqlite import StorageError
+from career_intelligence.providers.budgeted import BudgetedProvider
 from career_intelligence.providers.contracts import (
+    BudgetExhaustedError,
+    BudgetGate,
+    BudgetUnavailableError,
     InvalidProviderOutputError,
     OutputLimitError,
     ProviderRequest,
@@ -61,13 +65,14 @@ def _versions(local: bool) -> dict:
 
 
 class _CachedProvider:
-    def __init__(self, path, revision, provider, limits, model_revision, refresh):
+    def __init__(self, path, revision, provider, limits, model_revision, refresh, budget):
         self.path = path
         self.revision = revision
         self.provider = provider
         self.limits = limits
         self.model_revision = model_revision
         self.refresh = refresh
+        self.budget = budget
         self.status = "bypassed"
         self.identity = None
         self.response = None
@@ -128,7 +133,14 @@ class _CachedProvider:
                 return cached
         self.status = "not_stored"
         self.attempts = 1
-        self.response = await self.provider.generate(request) if local else fixture
+        try:
+            provider = (
+                BudgetedProvider(self.provider, self.budget) if self.budget else self.provider
+            )
+            self.response = await provider.generate(request) if local else fixture
+        except (BudgetExhaustedError, BudgetUnavailableError):
+            self.attempts = 0
+            raise
         return self.response
 
 
@@ -140,6 +152,7 @@ async def extract_with_cache(
     limits: ExtractionLimits,
     model_revision: str | None = None,
     refresh: bool = False,
+    budget: BudgetGate | None = None,
 ) -> CachedExtractionResult:
     """Revalidate every hit; save only complete grounded output after one attempt.
 
@@ -164,7 +177,7 @@ async def extract_with_cache(
             raise ConfigurationError("Fixture response limit must be between 1 byte and 1 MiB")
     else:
         raise ConfigurationError("Extraction caching supports fixture or local Ollama only")
-    wrapped = _CachedProvider(path, snapshot, provider, limits, model_revision, refresh)
+    wrapped = _CachedProvider(path, snapshot, provider, limits, model_revision, refresh, budget)
     result = await extract_revision(
         snapshot,
         wrapped,

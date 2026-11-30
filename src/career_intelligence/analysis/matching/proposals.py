@@ -25,7 +25,11 @@ from career_intelligence.config import (
     MatchingProposalLimits,
     OllamaSettings,
 )
+from career_intelligence.providers.budgeted import BudgetedProvider
 from career_intelligence.providers.contracts import (
+    BudgetExhaustedError,
+    BudgetGate,
+    BudgetUnavailableError,
     InvalidProviderOutputError,
     OutputLimitError,
     ProviderNotInstalledError,
@@ -98,6 +102,8 @@ class ProposalResult(ConfigModel):
         "profile_sharing_disabled",
         "provider_unavailable",
         "provider_not_installed",
+        "budget_exhausted",
+        "budget_unavailable",
     ]
     draft_review: dict | None = None
 
@@ -188,6 +194,10 @@ async def _generate_proposal(
             provider.generate(request),
             timeout=limits.timeout_seconds,
         )
+    except BudgetExhaustedError:
+        return outcome("budget_exhausted", attempts=0)
+    except BudgetUnavailableError:
+        return outcome("budget_unavailable", attempts=0)
     except OutputLimitError:
         return outcome("output_limit")
     except UnicodeError:
@@ -265,6 +275,7 @@ async def propose_matching_local(
     sharing: MatchingLocalSettings,
     limits: MatchingProposalLimits,
     transport: httpx.AsyncBaseTransport | None = None,
+    budget: BudgetGate | None = None,
 ) -> ProposalResult:
     """Generate one draft only after explicit consent and a scalar-field allowlist.
 
@@ -306,11 +317,14 @@ async def propose_matching_local(
         ref: profile_reference_value(profile_data, ref, allow_unknown=True)
         for ref in sharing.profile_fields
     }
+    provider = OllamaProvider(settings, limits, transport)
+    if budget is not None:
+        provider = BudgetedProvider(provider, budget)
     return await _generate_proposal(
         revision,
         profile,
         policy,
-        OllamaProvider(settings, limits, transport),
+        provider,
         limits,
         provider_name="ollama",
         model_name=settings.model,

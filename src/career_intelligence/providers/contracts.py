@@ -26,3 +26,17 @@ class ProviderNotInstalledError(RuntimeError):
 
 class InvalidProviderOutputError(ValueError):
     """An incomplete or non-text provider response cannot be used as extraction."""
+
+
+class BudgetExhaustedError(RuntimeError):
+    """No call was attempted because its reservation exceeds the configured window."""
+
+
+class BudgetUnavailableError(RuntimeError):
+    """No call was attempted because a durable reservation could not be established."""
+
+
+class BudgetGate(Protocol):
+    def reserve(self, request: ProviderRequest) -> None: ...
+
+    def finish(self, outcome: str) -> None: ...

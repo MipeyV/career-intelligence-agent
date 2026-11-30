@@ -46,6 +46,7 @@ src/career_intelligence/
         sqlite.py             # identity, revisions, lifecycle, queries and filter persistence
         backup.py             # verified SQLite backup/restore
         extraction_cache.py   # bounded transactional derived-response cache
+        inference_budget.py   # transactional shared reservations and read-only usage
     analysis/
         filtering.py          # conservative deterministic discovery filters
         extraction.py         # quoted extraction validation and provider-neutral orchestration
@@ -62,8 +63,10 @@ src/career_intelligence/
         contracts.py          # structured request/protocol and safe provider errors
         fixture.py            # bounded local response replay
         ollama.py             # optional local adapter; lazy SDK imports
+        budgeted.py           # provider-neutral reserve/finish protocol wrapper
     shared/
         analysis_cache.py     # versioned source-only extraction cache identity
+        inference_budget.py   # reservation/report models; actual usage/cost remain null
         validation.py         # strict Pydantic bases and safe configuration errors
         yaml.py               # bounded safe loading, redacted diagnostics
         dates.py              # precision-preserving calendar helpers
@@ -74,6 +77,7 @@ src/career_intelligence/
         service.py            # offline synthetic benchmark and recovery evaluation
     workflows/
         extraction.py         # explicit cache orchestration; no lock during provider awaits
+        budgets.py            # configured single-invocation persistent budget gates
 ```
 
 `shared` imports no domain or infrastructure packages. Configuration depends on shared helpers. Collection depends on configuration and its own contracts; it cannot invoke analysis, storage or inference. Deterministic analysis uses configuration, shared types and posting contracts, without importing CLI, persistence or provider adapters. Extraction depends only on the provider protocol. Matching proposals explicitly orchestrate fixture/Ollama adapters; they remain separate from reviewed scoring. Persistence uses posting contracts and deterministic filtering. Providers do not import analyses; only the Ollama adapter imports the optional SDK. CLI and evaluation compose these services. Offline architecture tests enforce these internal import boundaries and SDK isolation.
@@ -245,6 +249,8 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
 
 ## 7. Trade-offs and deployment assumptions
+
+Increment 2.5b composes a provider-neutral reservation wrapper with explicit persistent CLI gates for Ollama extraction/matching. A configured named policy shares conservative call-slot and requested-output-ceiling limits across operations in one database/window. Schema 5 adds immutable window policies and reservation rows; transactions/foreign keys/check constraints and the normal writer lock prevent overdraw. No lock spans provider execution. All reservation states remain charged, including unknown/crashed work, and completion recording never refunds a slot or masks a successful response. Raw requests/profiles/responses and actual usage/price are absent from the ledger. Hits, failed input/consent gates, fixtures and deterministic services do not reserve. Source/cache reads retain schemas 3/4; budget/cache writes preserve collection-run state. Configured budget mode adds an execution envelope; normal outputs and default unbudgeted behavior remain. New failure statuses extend result schemas and therefore invalidate older extraction cache keys through the existing schema hash. See [the budget contract](docs/INFERENCE-BUDGETS.md); actual accounting and retention remain separate increments.
 
 Increment 2.5a introduces an opt-in source-only extraction cache and a small application workflow composing the existing validator/provider boundary with SQLite persistence. Schema 4 adds one table with unique request identity and a job-revision foreign key; source queries accept schema 3 read-only, while cache saves or normal collection writers migrate additively. Cache-only writes do not recover collection runs. Successful responses alone are saved, every hit is revalidated, and explicit refresh replaces derived cache data only after success. Keys bind the complete request/result contract, prompt version, source revision, limits, provider settings, runtime versions and fixture bytes or declared local model digest. Inputs are snapshotted and no writer lock spans inference. Concurrent misses may both call the provider; the first committed success wins unless refresh is selected. Corruption fails closed without provider fallback; write failure preserves the extraction with an explicit diagnostic. Source/profile/filter state remains separate. Cache evaluator version must change with otherwise unbound behavior changes. Global budgets and caching of private-profile analyses remain planned; see [the cache contract](docs/EXTRACTION-CACHE.md).
 

@@ -39,7 +39,8 @@ def load_extraction(path: Path, identity: ExtractionCacheIdentity) -> str | None
                 if connection.scalar(select(schema.c.version)) == 3:
                     return None
                 raise StorageError("Extraction cache schema is incomplete")
-            _check_schema(connection)
+            if connection.scalar(select(schema.c.version)) == 3:
+                raise StorageError("Extraction cache schema is incomplete")
             # Bound the database read before retrieving possibly damaged response text.
             row = connection.execute(
                 select(

@@ -7,6 +7,12 @@ aggregate score, application action or change to candidate facts.
 
 ## Explicit local sharing
 
+An optional [inference budget](INFERENCE-BUDGETS.md) now shares persistent attempt/
+output-ceiling reservations with extraction. It is checked after sharing/field/input
+validation and before provider execution. A configured policy adds an outer budget
+report, without changing the proposal/review boundary or granting profile consent.
+Actual model usage and cost remain null; exhausted/unavailable budgets make no call.
+
 The shipped settings have `matching_local.share_profile: false` and an empty field
 list. Merely configuring Ollama, installing the extra or collecting offers grants no
 profile-sharing permission. Calling `--ollama` while sharing is disabled returns

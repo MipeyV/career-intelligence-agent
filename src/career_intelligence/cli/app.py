@@ -45,6 +45,7 @@ from career_intelligence.cli.presentation import change_table, job_table
 from career_intelligence.collection.service import preview
 from career_intelligence.config import load_configuration
 from career_intelligence.persistence.backup import copy_database
+from career_intelligence.persistence.inference_budget import read_budget
 from career_intelligence.persistence.sqlite import (
     StorageError,
     Store,
@@ -53,11 +54,39 @@ from career_intelligence.persistence.sqlite import (
     list_changes,
     list_jobs,
 )
+from career_intelligence.providers.budgeted import BudgetedProvider
 from career_intelligence.providers.fixture import FixtureProvider
 from career_intelligence.providers.ollama import OllamaProvider
 from career_intelligence.shared.dates import exact_date
 from career_intelligence.shared.validation import ConfigurationError
+from career_intelligence.workflows.budgets import PersistentBudgetGate
 from career_intelligence.workflows.extraction import extract_with_cache
+
+
+def _print_inference(result, budget):
+    if budget is None:
+        print(result.model_dump_json())
+        return
+    print(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "budget": budget.report.model_dump(mode="json"),
+                "result": result.model_dump(mode="json"),
+            }
+        )
+    )
+    if budget.report.state in {"exhausted", "unavailable", "recording_failed"}:
+        print(
+            json.dumps(
+                {
+                    "event": "inference_budget_failed",
+                    "state": budget.report.state,
+                    "reason": budget.report.reason,
+                }
+            ),
+            file=sys.stderr,
+        )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -66,6 +95,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    budget_parser = commands.add_parser("budget", help="Inspect configured inference reservations")
+    budget_commands = budget_parser.add_subparsers(dest="budget_command", required=True)
+    budget_show = budget_commands.add_parser("show", help="Read budget caps and reserved usage")
+    budget_show.add_argument("--config", type=Path, required=True)
     config_parser = commands.add_parser("config", help="Inspect configuration")
     config_commands = config_parser.add_subparsers(dest="config_command", required=True)
     validate_parser = config_commands.add_parser(
@@ -228,6 +261,24 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"event": "database_restored", **restored}))
             return 0
         loaded = load_configuration(args.config)
+        if args.command == "budget":
+            if loaded.settings.inference_budget is None:
+                raise ConfigurationError(
+                    "Configure inference_budget before inspecting reservations"
+                )
+            usage = read_budget(loaded.settings.database_path, loaded.settings.inference_budget)
+            print(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "usage": usage.model_dump(mode="json"),
+                        "actual_input_tokens": None,
+                        "actual_output_tokens": None,
+                        "actual_cost": None,
+                    }
+                )
+            )
+            return 0
         if args.command == "jobs" and args.jobs_command == "compensation":
             revision = get_revision(
                 loaded.settings.database_path, args.job_id, number=args.revision
@@ -283,6 +334,13 @@ def main(argv: list[str] | None = None) -> int:
                 loaded.settings.database_path, args.job_id, number=args.revision
             )
             if args.response_fixture is not None or args.ollama:
+                budget = (
+                    PersistentBudgetGate(
+                        loaded.settings.database_path, loaded.settings.inference_budget, "matching"
+                    )
+                    if args.ollama and loaded.settings.inference_budget is not None
+                    else None
+                )
                 proposal = asyncio.run(
                     propose_matching_local(
                         revision,
@@ -291,6 +349,7 @@ def main(argv: list[str] | None = None) -> int:
                         settings=loaded.settings.ollama,
                         sharing=loaded.settings.matching_local,
                         limits=loaded.settings.matching_proposals,
+                        budget=budget,
                     )
                     if args.ollama
                     else replay_matching_proposal(
@@ -301,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
                         limits=loaded.settings.matching_proposals,
                     )
                 )
-                print(proposal.model_dump_json())
+                _print_inference(proposal, budget)
                 if proposal.status != "complete":
                     print(
                         json.dumps(
@@ -344,6 +403,13 @@ def main(argv: list[str] | None = None) -> int:
                 if args.ollama
                 else FixtureProvider(args.response_fixture, limits.max_output_bytes)
             )
+            budget = (
+                PersistentBudgetGate(
+                    loaded.settings.database_path, loaded.settings.inference_budget, "extraction"
+                )
+                if args.ollama and loaded.settings.inference_budget is not None
+                else None
+            )
             if args.cache:
                 envelope = asyncio.run(
                     extract_with_cache(
@@ -353,10 +419,11 @@ def main(argv: list[str] | None = None) -> int:
                         limits=limits,
                         model_revision=args.model_revision,
                         refresh=args.refresh_cache,
+                        budget=budget,
                     )
                 )
                 result = envelope.result
-                print(envelope.model_dump_json())
+                _print_inference(envelope, budget)
                 if envelope.cache_status in {"rejected", "unavailable", "write_failed"}:
                     print(
                         json.dumps(
@@ -368,13 +435,13 @@ def main(argv: list[str] | None = None) -> int:
                 result = asyncio.run(
                     extract_revision(
                         revision,
-                        provider,
+                        BudgetedProvider(provider, budget) if budget else provider,
                         provider_name="ollama" if args.ollama else "fixture",
                         limits=limits,
                         model_name=loaded.settings.ollama.model if args.ollama else None,
                     )
                 )
-                print(result.model_dump_json())
+                _print_inference(result, budget)
             if result.status != "complete":
                 print(
                     json.dumps({"event": "extraction_failed", "status": result.status}),

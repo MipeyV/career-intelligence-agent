@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     Column,
     ForeignKey,
     ForeignKeyConstraint,
@@ -150,7 +151,35 @@ extraction_cache = Table(
     Column("stored_at", String, nullable=False),
     ForeignKeyConstraint(["job_id", "revision"], ["job_revisions.job_id", "job_revisions.number"]),
 )
-SCHEMA_VERSION = 4
+inference_windows = Table(
+    "inference_windows",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("policy_sha256", String, nullable=False),
+    Column("max_calls", Integer, nullable=False),
+    Column("max_reserved_output_tokens", Integer, nullable=False),
+    CheckConstraint("max_calls >= 0 AND max_calls <= 1000000"),
+    CheckConstraint(
+        "max_reserved_output_tokens >= 0 AND max_reserved_output_tokens <= 1000000000000"
+    ),
+)
+inference_reservations = Table(
+    "inference_reservations",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("window_id", ForeignKey("inference_windows.id"), nullable=False, index=True),
+    Column("kind", String, nullable=False),
+    Column("request_sha256", String, nullable=False),
+    Column("output_tokens", Integer, nullable=False),
+    Column("status", String, nullable=False),
+    Column("reserved_at", String, nullable=False),
+    Column("finished_at", String),
+    CheckConstraint("output_tokens >= 1 AND output_tokens <= 32768"),
+    CheckConstraint("kind IN ('extraction', 'matching')"),
+    CheckConstraint("status IN ('reserved', 'returned', 'failed', 'cancelled')"),
+)
+INFERENCE_TABLES = (inference_windows, inference_reservations)
+SCHEMA_VERSION = 5
 
 
 class StorageError(RuntimeError):
@@ -259,7 +288,7 @@ def _engine(path: Path, *, readonly: bool = False):
 
 def _check_schema(connection, *, allow_legacy: bool = False):
     versions = list(connection.scalars(select(schema.c.version)))
-    if versions != [SCHEMA_VERSION] and not (allow_legacy and versions == [3]):
+    if versions != [SCHEMA_VERSION] and not (allow_legacy and versions in ([3], [4])):
         raise StorageError("Unsupported database schema version")
 
 
@@ -297,6 +326,11 @@ class Store:
                         version = [3]
                     if version == [3]:
                         extraction_cache.create(connection)
+                        connection.execute(schema.update().values(version=4))
+                        version = [4]
+                    if version == [4]:
+                        for table in INFERENCE_TABLES:
+                            table.create(connection)
                         connection.execute(schema.update().values(version=SCHEMA_VERSION))
                         tables = inspect(connection).get_table_names()
                     _check_schema(connection)

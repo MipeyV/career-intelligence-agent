@@ -4,13 +4,13 @@ A personal job monitoring and career recommendation system, designed to grow int
 
 ## Current status
 
-**Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–c merged.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected opportunities on comparable dimensions. Compensation keeps employer disclosures, benchmarks and estimates separate, with exact amounts/source-backed annualization; explicit compatible employer totals can now be compared with configured target/fallback goals. Unknowns stay visible and comparisons do not exclude jobs or change matching. Proposals support offline replay and opt-in local Ollama with sharing disabled by default. Live matching quality remains unmeasured. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
+**Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–c merged; extraction cache (2.5a) merged.** The deterministic MVP includes discovery, history, filtering, recovery and synthetic evaluation. Matching evaluates nine reviewed dimensions and ranks selected opportunities on comparable dimensions. Compensation keeps employer disclosures, benchmarks and estimates separate, with exact amounts/source-backed annualization; explicit compatible employer totals can now be compared with configured target/fallback goals. Unknowns stay visible and comparisons do not exclude jobs or change matching. Proposals support offline replay and opt-in local Ollama with sharing disabled by default. Live matching quality remains unmeasured. The watchlist's 39 companies remain disabled until source review, and benchmark annotations still require independent human review.
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions and [ROADMAP.md](ROADMAP.md) for independently testable milestones and MVP acceptance criteria. [AGENTS.md](AGENTS.md) defines implementation rules for future contributors.
 
 ## Source organization
 
-`src/career_intelligence/` groups code into `collection`, `persistence`, `analysis` (including matching and compensation), `providers`, `cli`, `shared` and `evaluation`. Configuration models remain in `config.py`. See the [implemented layout and import boundaries](ARCHITECTURE.md#2-package-layout) before adding a module. The CLI entry point stays `career_intelligence.cli:main`; internal Python imports use the new package paths.
+`src/career_intelligence/` groups code into `collection`, `persistence`, `analysis` (including matching and compensation), `providers`, `cli`, `shared`, `evaluation` and `workflows`. Configuration models remain in `config.py`. See the [implemented layout and import boundaries](ARCHITECTURE.md#2-package-layout) before adding a module. The CLI entry point stays `career_intelligence.cli:main`; internal Python imports use the new package paths.
 
 ## Proposed first release
 
@@ -67,7 +67,9 @@ The user approved the Phase 1 dependency set on 2026-11-25 and the optional loca
 
 ## Offline structured-extraction contract
 
-Optional `--cache` retains successful source-only extractions locally and revalidates hits without another provider attempt. `--refresh-cache` explicitly recomputes; cached Ollama also requires a declared model digest. Uncached extraction remains read-only. See [the cache guide](docs/EXTRACTION-CACHE.md) for disposable commands, schema migration, failure behavior and limits. Global budgets and private-profile analysis caching remain planned.
+Optional `--cache` retains successful source-only extractions locally and revalidates hits without another provider attempt. `--refresh-cache` explicitly recomputes; cached Ollama also requires a declared model digest. Uncached extraction remains read-only when no inference budget is configured. See [the cache guide](docs/EXTRACTION-CACHE.md) for disposable commands, schema migration, failure behavior and limits.
+
+Configured `inference_budget` windows reserve persistent attempt slots and requested output-token ceilings before CLI Ollama extraction or matching. Cache hits and deterministic commands do not consume quota. `budget show --config ...` reads reserved usage; actual token consumption and cost stay null. See [the budget guide](docs/INFERENCE-BUDGETS.md). Private-profile caching, actual usage/price accounting and retention remain planned.
 
 After persisting the synthetic Greenhouse fixture, take the Research Engineer job ID from `jobs list` and validate its prepared response against revision 1:
 

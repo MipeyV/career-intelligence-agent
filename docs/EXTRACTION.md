@@ -31,8 +31,10 @@ numbers, unavailable revisions and unsupported database schemas are refused.
 The command emits versioned JSON with the job ID, revision, source fingerprint,
 input SHA-256, prompt version, provider name, configured model (null for fixtures),
 attempt count, status and extraction.
-It writes no analysis, source revision, decision or event to SQLite. Future durable
-analysis and caching belong to the planned persistence work in Phase 2.5.
+Default fixture replay writes no analysis, source revision, decision or event to SQLite.
+Optional cache use stores derived responses, and configured Ollama inference budgets
+store conservative reservations; source facts/decisions remain separate. See the
+[cache](EXTRACTION-CACHE.md) and [budget](INFERENCE-BUDGETS.md) contracts.
 
 ## What is validated
 
