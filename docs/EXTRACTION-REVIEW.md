@@ -74,6 +74,10 @@ correctness from them. A declared review may still contain unknown fields.
 
 ## Validate without promoting the annotation
 
+An explicitly selected [native response replay](EXTRACTION-REPLAY.md) can now
+produce mechanical evidence differences with `--response-fixture`. Pending and
+unknown reference fields never become agreement labels or quality scores.
+
 Validation checks the whole document, including every passage and every scalar,
 collection and explicit-empty quote, even in a pending reference. It checks job,
 revision, fingerprint, exact source copy, full source hash and current native
@@ -104,8 +108,9 @@ values never enter error diagnostics. A valid pending/declared document exits 0;
 an invalid document exits 2; an unavailable database/revision exits 1. Exit 0 means
 contract/evidence presence checks passed, not that the interpretation is approved.
 
-There are no provider/fixture calls, cache reads/writes, reservations, migrations,
-collection recovery or network access. The CLI loads the normal linked
+Without `--response-fixture`, there are no provider/fixture calls. Both modes avoid
+cache reads/writes, reservations, migrations, collection recovery and inference.
+The CLI loads the normal linked
 configuration (including profile validation), then reads the selected revision
 and explicitly supplied review file. It exports no profile fields and prints JSON
 to stdout for the operator to save. It does not open URLs or execute source

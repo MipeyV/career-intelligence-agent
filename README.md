@@ -13,6 +13,8 @@ their citations offline without changing source/cache/budget state. Three public
 pilot documents are ready for annotation, with all fields unknown and human review
 pending. This is preparation for evaluation, not measured model quality. See
 [the reference guide](docs/EXTRACTION-REVIEW.md).
+An explicit `--response-fixture` now supports [offline evidence replay](docs/EXTRACTION-REPLAY.md),
+keeping pending/unknown references outside comparison and making no model calls.
 
 ## Source organization
 

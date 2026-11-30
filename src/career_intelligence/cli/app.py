@@ -286,7 +286,19 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         loaded = load_configuration(args.config)
         if args.command == "jobs" and args.jobs_command == "extraction-review":
-            print(json.dumps(run_extraction_review(args, loaded)))
+            result = run_extraction_review(args, loaded)
+            print(json.dumps(result))
+            if args.response_fixture is not None and result["validation"]["status"] != "complete":
+                print(
+                    json.dumps(
+                        {
+                            "event": "extraction_replay_failed",
+                            "status": result["validation"]["status"],
+                        }
+                    ),
+                    file=sys.stderr,
+                )
+                return 1
             return 0
         if args.command == "cache":
             print(
