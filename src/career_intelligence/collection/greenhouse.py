@@ -5,8 +5,6 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, date, datetime
-from html import unescape
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
@@ -16,74 +14,10 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationErro
 from career_intelligence.collection.http import FetchError, HttpPolicy, utc_now
 from career_intelligence.collection.models import CollectionIssue, CollectionSnapshot, Posting
 from career_intelligence.config import CollectionLimits, Company, Source
+from career_intelligence.shared.html import description_text as _description_text
 
 API_ROOT = "https://boards-api.greenhouse.io/v1/boards"
 PostId = Annotated[int, Field(strict=True, gt=0)]
-BLOCK_TAGS = {
-    "article",
-    "blockquote",
-    "br",
-    "div",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "hr",
-    "li",
-    "ol",
-    "p",
-    "section",
-    "table",
-    "td",
-    "tr",
-    "ul",
-}
-HIDDEN_TAGS = {"script", "style", "template", "noscript"}
-HTML_TAG = re.compile(r"(?i)</?[a-z][\w:-]*(?=[\s/>])")
-ESCAPED_TAG = re.compile(r"(?i)&lt;/?[a-z][\w:-]*(?=[\s/&]|\Z)")
-DOUBLE_ESCAPED_TAG = re.compile(r"(?i)&amp;lt;/?[a-z][\w:-]*(?=[\s/&]|\Z)")
-
-
-class _PlainText(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.parts: list[str] = []
-        self.hidden: list[str] = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag in HIDDEN_TAGS:
-            self.hidden.append(tag)
-        elif tag in BLOCK_TAGS and not self.hidden:
-            self.parts.append("\n")
-
-    def handle_endtag(self, tag):
-        if self.hidden:
-            if tag == self.hidden[-1]:
-                self.hidden.pop()
-        elif tag in BLOCK_TAGS:
-            self.parts.append("\n")
-
-    def handle_data(self, data):
-        if not self.hidden:
-            self.parts.append(re.sub(r"\s+", " ", data))
-
-
-def _description_text(html: str | None) -> str | None:
-    if html is None:
-        return None
-    # Decode outer HTML escaping, leaving inline entities to the HTML parser.
-    for escaped_tag in (DOUBLE_ESCAPED_TAG, ESCAPED_TAG):
-        if HTML_TAG.search(html):
-            break
-        if escaped_tag.search(html):
-            html = unescape(html)
-    parser = _PlainText()
-    parser.feed(html)
-    parser.close()
-    lines = (" ".join(line.split()) for line in "".join(parser.parts).splitlines())
-    return "\n".join(line for line in lines if line) or None
 
 
 class _Location(BaseModel):

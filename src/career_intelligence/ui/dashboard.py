@@ -5,6 +5,7 @@ import os
 import streamlit as st
 
 from career_intelligence.config import load_configuration
+from career_intelligence.shared.description import block_markdown
 from career_intelligence.shared.opportunities import OpportunityQuery, OpportunityReadError
 from career_intelligence.shared.validation import ConfigurationError
 from career_intelligence.workflows.opportunities import opportunities
@@ -56,6 +57,14 @@ def render():
     )
     st.sidebar.header("Affiner les opportunités")
     search = st.sidebar.text_input("Poste, entreprise ou lieu", max_chars=120)
+    search_mode = st.sidebar.selectbox(
+        "Mode de recherche",
+        ["words", "phrase"],
+        format_func=lambda value: "Tous les mots" if value == "words" else "Phrase littérale",
+    )
+    st.sidebar.caption(
+        "Mode mots : ordre libre, accents ignorés. Poste, entreprise et lieu. Sans modèle IA."
+    )
     company = st.sidebar.text_input("Entreprise exacte", max_chars=120)
     decision = st.sidebar.selectbox(
         "Filtrage du profil",
@@ -68,7 +77,7 @@ def render():
         format_func=lambda v: AVAILABILITY.get(v, "Toutes les situations"),
     )
     size = st.sidebar.selectbox("Offres par page", [10, 20, 50], index=1)
-    signature = (search, company, decision, availability, size)
+    signature = (search, search_mode, company, decision, availability, size)
     if st.session_state.get("query_signature") != signature:
         st.session_state["page_number"] = 1
         st.session_state["query_signature"] = signature
@@ -77,6 +86,7 @@ def render():
     )
     query = OpportunityQuery(
         search=search,
+        search_mode=search_mode,
         company=company,
         decision=decision,
         availability=availability,
@@ -128,6 +138,15 @@ def render():
                         if item.application_url:
                             st.link_button("Consulter l'offre officielle", item.application_url)
                         with st.container(height=360, border=True):
+                            if item.description is None:
+                                st.text("Description non renseignée")
+                            elif item.description_view.origin == "source_markup":
+                                st.caption("Titres, listes et gras de la source · texte conservé")
+                                for block in item.description_view.blocks:
+                                    st.markdown(block_markdown(block), unsafe_allow_html=False)
+                            else:
+                                st.text(item.description)
+                        with st.expander("Texte original enregistré"):
                             st.text(
                                 item.description
                                 if item.description is not None

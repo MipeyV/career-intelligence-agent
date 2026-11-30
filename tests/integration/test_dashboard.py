@@ -1,5 +1,6 @@
 """Actual optional Streamlit AppTest, offline synthetic SQLite only."""
 
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ pytest.importorskip("streamlit", reason="Optional dashboard extra is not install
 from streamlit.testing.v1 import AppTest
 
 from career_intelligence.persistence.sqlite import Store
+from career_intelligence.shared.html import description_text
 
 APP = Path(__file__).resolve().parents[2] / "src/career_intelligence/ui/dashboard.py"
 
@@ -51,3 +53,31 @@ def test_app_stale_filter_and_missing_configuration(dashboard_workspace, monkeyp
     monkeypatch.delenv("CAREER_DASHBOARD_CONFIG")
     app.run()
     assert app.error and not app.exception
+
+
+def test_app_source_formatting_is_safe_and_original_is_available(dashboard_workspace, monkeypatch):
+    settings, loaded, _ = dashboard_workspace
+    markup = (
+        "<h2>Requirements</h2><ul><li><strong>Python</strong> required.</li></ul>"
+        "<p>![bad](https://evil.invalid/img)</p><script>PRIVATE_SCRIPT</script>"
+    )
+    canonical = description_text(markup)
+    with sqlite3.connect(loaded.settings.database_path) as con:
+        con.execute(
+            "UPDATE job_revisions SET payload=json_set(payload,'$.description',?), "
+            "raw_record=json_set(raw_record,'$.content',?)",
+            (canonical, markup),
+        )
+    before = loaded.settings.database_path.read_bytes()
+    monkeypatch.setenv("CAREER_DASHBOARD_CONFIG", str(settings))
+    app = AppTest.from_file(str(APP)).run(timeout=15)
+    assert not app.exception and not app.error
+    assert any(value.value.startswith("- **Python**") for value in app.markdown)
+    assert all(not value.proto.allow_html for value in app.markdown)
+    assert any(value.value == canonical for value in app.text)
+    assert "PRIVATE_SCRIPT" not in str(app)
+    app.sidebar.text_input[0].input("engineer research").run()
+    assert app.metric[0].value == "34"
+    app.sidebar.selectbox[0].select("phrase").run()
+    assert app.metric[0].value == "0"
+    assert loaded.settings.database_path.read_bytes() == before

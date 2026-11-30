@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
+from career_intelligence.shared.description import DescriptionView
 from career_intelligence.shared.validation import StructuredModel
 
 Availability = Literal["listed", "uncertain", "removed_from_source"]
@@ -16,6 +17,7 @@ class OpportunityReadError(RuntimeError):
 
 class OpportunityQuery(StructuredModel):
     search: Annotated[str, Field(max_length=120)] = ""
+    search_mode: Literal["phrase", "words"] = "phrase"
     company: Annotated[str, Field(max_length=120)] = ""
     availability: Availability | None = None
     decision: DecisionState | None = None
@@ -43,6 +45,8 @@ class Opportunity(StructuredModel):
     last_seen: str
     description: str | None = None
     description_truncated: bool = False
+    source_html: str | None = Field(default=None, exclude=True, repr=False)
+    description_view: DescriptionView | None = None
     application_url: str | None = None
     reasons: tuple[OpportunityReason, ...] = ()
 

@@ -7,6 +7,7 @@ from career_intelligence.analysis.filtering import configuration_hash
 from career_intelligence.config import LoadedConfiguration
 from career_intelligence.persistence.opportunities import read_opportunities
 from career_intelligence.persistence.sqlite import StorageError
+from career_intelligence.shared.description import format_description
 from career_intelligence.shared.opportunities import (
     OpportunityPage,
     OpportunityQuery,
@@ -45,7 +46,13 @@ def opportunities(loaded: LoadedConfiguration, query: OpportunityQuery) -> Oppor
         raise OpportunityReadError("Opportunities are unavailable or invalid") from None
 
     def safe(item):
-        return item.model_copy(update={"application_url": application_link(item.application_url)})
+        return item.model_copy(
+            update={
+                "application_url": application_link(item.application_url),
+                "description_view": format_description(item.description, item.source_html),
+                "source_html": None,
+            }
+        )
 
     return page.model_copy(
         update={

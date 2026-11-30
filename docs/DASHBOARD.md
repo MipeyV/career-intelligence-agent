@@ -40,8 +40,11 @@ selects. It does not silently collect the watchlist or seed demonstration record
 
 ## Reading the interface
 
-- Search is case-insensitive Unicode NFKC/casefold matching. `%` and `_` are literal
-  text, not wildcards. The company filter matches the whole displayed company name.
+- Search now offers **Tous les mots** (dashboard default: all words, free order,
+  case/accent insensitive) and **Phrase littérale** (legacy contiguous NFKC/casefold
+  substring). Both search title/company/location; neither is semantic/model search.
+  Punctuation-only queries remain literal, not wildcards. The company filter still
+  matches the whole displayed company name. See [P1b](READABILITY-SEARCH.md).
 - The page size is 10, 20 or 50. Changing any search filter/page-size resets the
   page to one. A page beyond the results is empty while the full count stays visible.
 - Ordering is descending stored first observation, then job ID for stable ties.
@@ -64,8 +67,11 @@ selects. It does not silently collect the watchlist or seed demonstration record
   is not retained as an authoritative per-source flag in the existing database;
   the interface therefore does not label every stored posting as live-verified.
 
-Descriptions are exact plain-text previews limited to 100,000 code points, with
-visible truncation. Missing text/location stays unknown. Radio labels are bounded
+Descriptions retain the 100,000-code-point preview limit and visible truncation.
+Supported source headings/lists/bold are now restored only after exact text binding,
+with safe generated formatting and the original text available. Unsupported or
+mismatched markup retains plain text; no AI summary or importance judgment occurs.
+Missing text/location stays unknown. Radio labels are bounded
 display previews with Markdown image/link delimiters neutralized; details retain
 the exact stored text. Only validated explicit HTTPS application links are offered,
 without credentials, whitespace/control characters, backslashes or invalid ports.
