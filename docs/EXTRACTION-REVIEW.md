@@ -105,9 +105,11 @@ an invalid document exits 2; an unavailable database/revision exits 1. Exit 0 me
 contract/evidence presence checks passed, not that the interpretation is approved.
 
 There are no provider/fixture calls, cache reads/writes, reservations, migrations,
-collection recovery or network access. The CLI only reads the selected revision
-and explicitly supplied review file; it prints JSON to stdout for the operator to
-save. It does not open references or execute source instructions.
+collection recovery or network access. The CLI loads the normal linked
+configuration (including profile validation), then reads the selected revision
+and explicitly supplied review file. It exports no profile fields and prints JSON
+to stdout for the operator to save. It does not open URLs or execute source
+instructions.
 
 ## Pilot preparation and remaining gate
 
