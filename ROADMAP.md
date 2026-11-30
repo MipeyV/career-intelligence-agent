@@ -320,9 +320,39 @@ No live source/model call, model download, price lookup or private-profile
 transmission occurred. Provider counters are not independently measured usage;
 semantic model quality and independent annotation review remain unvalidated.
 
+### 2.5d: explicit bounded extraction-cache retention
+
+Implemented on `feat/phase-2-5-cache-retention`: `cache prune --before ...` previews
+one bounded keyset batch; only `--apply` deletes entries strictly older than the
+explicit timezone-aware cutoff. The batch size limits inspected entries, with at
+most one extra metadata row for lookahead. Validated cursors expose continuation
+without global counts, full payload reads, implicit expiry or an automatic loop.
+Apply reselects current data and validates the entire batch under one writer lock
+and transaction, rolling back on malformed metadata, failed/partial deletes or
+commit failure. Source/collection/filter state, budget charges and provider
+observations remain intact. Schemas 3/4/5/6 retain their versions without migration
+or recovery. No schema, dependency, model call or new permission is introduced.
+Logical deletion does not guarantee physical erasure or disk-space reclamation;
+backups can retain prior cached data. See [docs/CACHE-RETENTION.md](docs/CACHE-RETENTION.md).
+
+Local verification on 2026-11-30 passed 979 offline base tests (three optional
+provider modules intentionally skipped) and 1,045 with the approved Ollama extra,
+Ruff lint/format, source/wheel builds and isolated base/extra wheel extraction,
+preview/deletion and reservation probes on Windows/Python 3.12.14. The 60 new cases
+cover strict timezones/cursors/types, exclusive cutoffs, read-only previews,
+1,000-entry batches, continuation after deletion, refreshed entries, bounded
+metadata reads, corrupt metadata, writer contention, failed/partial deletion and
+commit rollback, legacy versions, unchanged source/running-collection/budget rows,
+backup/restore, redacted CLI errors and explicit recomputation after pruning.
+The unchanged 16-case synthetic evaluator reported zero replay events and equal
+restored records. Hosted Windows/Ubuntu base/extra CI checks the PR. All pruning
+used disposable synthetic databases; no real database, source/model request,
+model download or private-profile transmission was involved. Independent
+annotation review and broader model quality remain unvalidated.
+
 ### Remaining 2.5 work (planned)
 
-Pricing with attributable rates, bounded retention and versioned caching of private-profile proposals remain planned. Provider-reported tokens are not independent measurements or tokenizer estimates; unavailable counters and costs stay unknown. Local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
+Pricing with attributable rates, automatic expiry/size limits, ledger retention and versioned caching of private-profile proposals remain planned. Provider-reported tokens are not independent measurements or tokenizer estimates; unavailable counters and costs stay unknown. Local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
 
 ## Phase 3: conditional LangGraph workflow and preparation
 

@@ -155,5 +155,6 @@ persistent gate; Python API callers must explicitly pass a fresh single-use gate
 per invocation. Direct provider calls and the separately opt-in synthetic smoke
 script do not load settings or silently participate in this database budget.
 No queue, scheduler, dependency, service, model download or live private-profile
-call is introduced. Pricing, retention and real-world model
+call is introduced. Explicit [cache pruning](CACHE-RETENTION.md) never changes
+charges or provider observations. Pricing, ledger retention and real-world model
 quality measurement remain planned; synthetic annotations still need human review.

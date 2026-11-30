@@ -114,7 +114,9 @@ to its job revision. Each row contains bounded response text (at most 1 MiB), id
 response hash and a UTC storage timestamp. The cached response is model output,
 stored only after successful validation; raw failed responses and provider diagnostics
 are not retained. Keep runtime databases/backups ignored and private. There is no
-encryption, automatic expiry, pruning or total database-size cap in this increment.
+encryption, automatic expiry or total database-size cap. Explicit bounded
+[cache pruning](CACHE-RETENTION.md) is available separately; it preserves source
+history, reservations and provider counters.
 
 Version-3/4/5 databases stay readable by source queries and unbudgeted uncached
 extraction without an implicit write. The current schema is 6, adding nullable
@@ -152,5 +154,5 @@ exit 2. Cache diagnostics never contain raw responses or request text.
 
 Validation uses public synthetic fixtures and mocked local providers. Default CI
 performs no live source/model calls. Independent annotation review, real-world model
-quality, pricing, retention and caching of private-profile
+quality, pricing, automatic retention and caching of private-profile
 analyses remain pending. Shared reservation budgets are implemented separately.

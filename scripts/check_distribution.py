@@ -116,9 +116,28 @@ def main() -> None:
             "limits=config.settings.extraction)); "
             "assert first.cache_status == 'stored' and second.cache_status == 'hit'; "
             "assert second.result.provider_attempts == 0; "
-            "assert second.result.extraction == first.result.extraction"
+            "assert second.result.extraction == first.result.extraction; "
+            "from career_intelligence.persistence.cache_retention import prune_extractions; "
+            "from career_intelligence.shared.cache_retention import CachePruneRequest; "
+            "request = CachePruneRequest(before='9999-01-01T00:00:00Z', batch_size=1); "
+            "assert prune_extractions(path, request).eligible == 1; "
+            "apply_request = request.model_copy(update={'apply': True}); "
+            "assert prune_extractions(path, apply_request).deleted == 1; "
+            "assert prune_extractions(path, request).scanned == 0; "
+            "assert get_revision(path, job['id']) == revision"
         )
         run(str(python), "-c", cache_smoke, cwd=directory, env=env)
+        retention_help = run(
+            str(python),
+            "-c",
+            entry_point_script,
+            "cache",
+            "prune",
+            "--help",
+            cwd=directory,
+            env=env,
+        )
+        assert "--apply" in retention_help and "--after-key" in retention_help
         budget_help = run(
             str(python),
             "-c",
