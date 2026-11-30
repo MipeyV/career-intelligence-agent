@@ -387,9 +387,45 @@ transmission/storage occurred; only public synthetic profiles and disposable
 databases were used. Independent annotation review and model quality remain
 unvalidated.
 
+### 2.5f: explicit bounded private-proposal retention
+
+Implemented on `feat/phase-2-5-matching-cache-retention`: `cache prune-matching`
+previews one bounded batch of potentially private proposal responses; only
+`--apply` deletes entries strictly older than an explicit timezone-aware cutoff.
+It shares the metadata-only transaction engine with extraction retention while
+selecting a fixed separate table. Extraction behavior/report contracts stay
+unchanged, and private reports identify `cache_kind: matching_proposals` without
+reading private response/profile content. Scanning is bounded to 1,000 entries
+plus one lookahead row, with explicit keyset continuation and no automatic loop.
+
+All selected metadata is validated before deletion under one writer lock and
+transaction. Fresh selection protects entries refreshed since preview; malformed
+metadata, busy writers and failed/partial deletes or commit failures refuse/roll
+back the whole batch. Source history, running collection state, extraction cache,
+reviewed files and all quota/usage records stay intact. No schema/dependency,
+migration, recovery, inference, refund, implicit expiry or physical-erasure
+guarantee is added. Supported older schemas without the private table remain
+empty/read-only. Backups may retain pre-prune proposals. See
+[docs/MATCHING-RETENTION.md](docs/MATCHING-RETENTION.md).
+
+Local verification on 2026-11-30 passed 1,069 offline base tests (three optional
+provider modules intentionally skipped) and 1,137 with the approved Ollama extra,
+Ruff lint/format, source/wheel builds and isolated base/extra wheel extraction,
+matching-cache and private-retention probes on Windows/Python 3.12.14. The 35 new
+cases cover read-only previews, table isolation with identical keys, preservation
+of source/running-collection/budget state, strict cutoff/pagination, refreshed
+entries, bounded metadata reads, corrupt values, writer contention, SQL/partial
+delete and commit rollback, legacy empty caches, inconsistent schemas, backup/
+restore, safe CLI output and explicitly requested cache recomputation. The
+unchanged 16-case synthetic evaluator reported zero replay events and equal
+restored records; backup/restore integration tests passed. Hosted Windows/Ubuntu
+base/extra CI checks the PR. All pruning used disposable synthetic databases;
+no real user database/profile, live inference/source call or model download was
+involved. Independent annotation review and model quality remain unvalidated.
+
 ### Remaining 2.5 work (planned)
 
-Pricing with attributable rates, automatic expiry/size limits and private-proposal/ledger retention remain planned. Provider-reported tokens are not independent measurements or tokenizer estimates; unavailable counters and costs stay unknown. Local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
+Pricing with attributable rates, automatic expiry/size limits and ledger retention remain planned. Provider-reported tokens are not independent measurements or tokenizer estimates; unavailable counters and costs stay unknown. Local cached success is not a model-quality measurement. Broader automatic analyses and independently reviewed quality evaluation remain pending.
 
 ## Phase 3: conditional LangGraph workflow and preparation
 

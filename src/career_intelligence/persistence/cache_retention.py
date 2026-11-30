@@ -14,25 +14,27 @@ from career_intelligence.persistence.sqlite import (
     _engine,
     _writer_lock,
     extraction_cache,
+    matching_proposal_cache,
     schema,
 )
 from career_intelligence.shared.cache_retention import (
     CachePruneReport,
     CachePruneRequest,
+    MatchingCachePruneReport,
     retention_instant,
 )
 from career_intelligence.shared.validation import ConfigurationError
 
 
-def _batch(connection, request):
+def _batch(connection, request, table, legacy_versions, label):
     _check_schema(connection, allow_legacy=True)
     version = connection.scalar(select(schema.c.version))
-    present = "extraction_cache" in inspect(connection).get_table_names()
-    if version == 3 and not present:
+    present = table.name in inspect(connection).get_table_names()
+    if version in legacy_versions and not present:
         return [], False
-    if not present or version == 3:
-        raise StorageError("Extraction cache schema is incomplete")
-    c = extraction_cache.c
+    if not present or version in legacy_versions:
+        raise StorageError(f"{label} schema is incomplete")
+    c = table.c
     # Read bounded scalar metadata only, never identity JSON or response text.
     statement = select(
         func.substr(c.cache_key, 1, 65),
@@ -46,40 +48,54 @@ def _batch(connection, request):
     batch = []
     for key, key_length, stamp, stamp_length in rows[: request.batch_size]:
         if not isinstance(key, str) or key_length != 64 or not re.fullmatch(r"[a-f0-9]{64}", key):
-            raise StorageError("Extraction cache retention metadata is invalid")
+            raise StorageError(f"{label} retention metadata is invalid")
         if not isinstance(stamp, str) or not 0 < stamp_length <= 40:
-            raise StorageError("Extraction cache retention metadata is invalid")
+            raise StorageError(f"{label} retention metadata is invalid")
         try:
             instant = retention_instant(stamp)
             if instant.isoformat() != stamp:
                 raise ValueError
         except (ValueError, OverflowError):
-            raise StorageError("Extraction cache retention timestamp is invalid") from None
+            raise StorageError(f"{label} retention timestamp is invalid") from None
         batch.append((key, instant))
     return batch, len(rows) > request.batch_size
 
 
 def prune_extractions(path: Path, request: CachePruneRequest) -> CachePruneReport:
     """Preview or atomically delete one current batch, without migration or inference."""
+    return _prune(path, request, matching=False)
+
+
+def prune_matching_proposals(path: Path, request: CachePruneRequest) -> MatchingCachePruneReport:
+    """Explicitly select private proposals; never delete extraction or budget records."""
+    return _prune(path, request, matching=True)
+
+
+def _prune(path: Path, request: CachePruneRequest, *, matching: bool):
+    # Selection is internal and fixed; no arbitrary SQL identifier comes from CLI/data.
+    table = matching_proposal_cache if matching else extraction_cache
+    legacy_versions = (3, 4, 5, 6) if matching else (3,)
+    label = "Matching proposal cache" if matching else "Extraction cache"
+    report_type = MatchingCachePruneReport if matching else CachePruneReport
     try:
         request = CachePruneRequest.model_validate(request.model_dump(warnings=False))
     except (ValueError, TypeError, AttributeError):
         raise ConfigurationError("Invalid cache retention arguments") from None
     path = path.resolve()
     if not path.is_file():
-        raise StorageError("Extraction cache database does not exist")
+        raise StorageError(f"{label} database does not exist")
     try:
         lock = _writer_lock(path.with_name(path.name + ".lock")) if request.apply else nullcontext()
         with lock:
             if not path.is_file():
-                raise StorageError("Extraction cache database does not exist")
+                raise StorageError(f"{label} database does not exist")
             engine = _engine(path, readonly=not request.apply)
             try:
                 with engine.begin() as connection:
-                    batch, has_more = _batch(connection, request)
+                    batch, has_more = _batch(connection, request, table, legacy_versions, label)
                     cutoff = retention_instant(request.before)
                     eligible = [key for key, stamp in batch if stamp < cutoff]
-                    report = CachePruneReport(
+                    report = report_type(
                         mode="applied" if request.apply else "dry_run",
                         before=request.before,
                         batch_size=request.batch_size,
@@ -92,14 +108,12 @@ def prune_extractions(path: Path, request: CachePruneRequest) -> CachePruneRepor
                     )
                     if request.apply and eligible:
                         deleted = connection.execute(
-                            extraction_cache.delete().where(
-                                extraction_cache.c.cache_key.in_(eligible)
-                            )
+                            table.delete().where(table.c.cache_key.in_(eligible))
                         ).rowcount
                         if deleted != len(eligible):
-                            raise StorageError("Extraction cache changed during retention")
+                            raise StorageError(f"{label} changed during retention")
                 return report
             finally:
                 engine.dispose()
     except (SQLAlchemyError, sqlite3.Error, OSError, ValueError, TypeError):
-        raise StorageError("Cannot prune extraction cache") from None
+        raise StorageError(f"Cannot prune {label.lower()}") from None

@@ -125,6 +125,8 @@ Migration failure rolls back; a valid draft can still return `write_failed`.
 Backup/restore includes these potentially private responses. Keep databases,
 backups, profile and exported envelopes ignored and private. The existing
 [extraction-only prune command](CACHE-RETENTION.md) deliberately leaves this table
-intact; private-proposal retention/deletion controls need a separate increment.
+intact. Explicit [private-proposal retention](MATCHING-RETENTION.md) is available
+separately through `cache prune-matching`, with preview by default and `--apply`
+for a bounded deletion batch.
 Do not assume purging extraction data erases candidate interpretations or backups.
 No real user database or private profile was cached during testing.
