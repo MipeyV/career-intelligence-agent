@@ -70,7 +70,11 @@ ownership boundaries and outstanding inputs. It changes no runtime behavior,
 dependency, database schema or enabled source. Documentation checks and the
 existing CI must pass before its PR is considered ready.
 
-### P1 — Read-only local opportunities dashboard (next implementation)
+### P1 — Read-only local opportunities dashboard
+
+Implemented on `feat/local-opportunities-dashboard`; see the
+[guide](DASHBOARD.md). The optional Streamlit 1.67.0 set was separately approved
+on 2026-11-30. This provides a browser view, not the complete personal release.
 
 Deliver one vertical slice: a browser application over an ordinary application
 query service, reading a configured workspace's stored current opportunities.
@@ -78,8 +82,7 @@ Include list/search/filter/pagination, a detail view, deterministic explanations
 source freshness/status and a clear empty/error state. Demonstrate both fixtures
 and explicitly selected existing public pilot data without recollection/inference.
 
-Retain Streamlit as the planned initial interface, subject to a concrete pinned
-dependency/lock review before installation. Keep it optional so the base CLI and
+P1 uses Streamlit after the approved pinned dependency/lock review. Keep it optional so the base CLI and
 Ollama-only installations stay independent. No new API service is required for
 this slice. Bind the local server to loopback; the configured workspace is selected
 by the local operator, never from an arbitrary browser-supplied filesystem path.
@@ -237,5 +240,7 @@ queue, autonomous-agent layer or infrastructure is introduced by this plan.
 - Shared-pilot authentication, ownership/storage model, deployment and operational
   costs; review these before opening access or introducing services.
 
-The immediate next implementation is **P1**, the read-only local opportunities
-dashboard. This plan has not implemented any of P1–P7 or satisfied R1–R11.
+P1 implements the read-only local opportunities dashboard. The immediate next
+implementation is **P2**, validated local profile/search editing. P2–P7 and the
+complete personal-release checks R1–R11 remain pending; a successful browser smoke
+does not establish personal trial completion or shared-user readiness.

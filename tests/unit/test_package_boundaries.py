@@ -14,6 +14,7 @@ BOUNDARIES = {
     "providers": ("providers", "config", "shared"),
     "persistence": ("persistence", "collection.models", "analysis.filtering", "config", "shared"),
     "workflows": ("analysis", "config", "providers", "persistence", "shared"),
+    "ui": ("ui", "config", "shared", "workflows.opportunities"),
 }
 PROPOSALS = "analysis.matching.proposals"
 OPTIONAL_SDKS = ("langchain_core", "langchain_ollama", "langsmith", "ollama")
@@ -67,3 +68,9 @@ def test_optional_sdk_imports_stay_inside_the_ollama_adapter():
             if any(within(dependency, sdk) for sdk in OPTIONAL_SDKS):
                 violations.append(f"{path.relative_to(PACKAGE)} -> {dependency}")
     assert not violations, "\n".join(violations)
+
+
+def test_optional_ui_framework_stays_inside_dashboard_adapter():
+    for path in PACKAGE.rglob("*.py"):
+        if path != PACKAGE / "ui/dashboard.py":
+            assert not any(within(dependency, "streamlit") for dependency in imports(path))
