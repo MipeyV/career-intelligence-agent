@@ -37,6 +37,7 @@ src/career_intelligence/
         __init__.py           # stable career_intelligence.cli:main entry point
         app.py                # argparse commands and orchestration
         extraction_review.py  # read-only source reference export/validation composition
+        quote_extraction.py   # explicit fixture-only quote-ID experiment composition
         cache.py              # explicit cache-retention argument/result composition
         presentation.py       # terminal tables
     collection/
@@ -57,6 +58,7 @@ src/career_intelligence/
         extraction.py         # quoted extraction validation and provider-neutral orchestration
         extraction_review.py  # bound local reference documents; no provider or scoring
         extraction_comparison.py # mechanical exact evidence differences; no quality score
+        quote_extraction.py   # versioned source catalog, ID wire schema and exact resolution
         eligibility.py        # locally reviewed requirements and scoped assessment
         matching/
             service.py        # reviewed dimensions, evidence and deterministic aggregation
@@ -88,6 +90,7 @@ src/career_intelligence/
     workflows/
         extraction.py         # explicit source-only cache orchestration
         extraction_replay.py  # read-only reference/fixture snapshot and safe audit report
+        quote_extraction.py   # source/limit snapshot and single-read ID fixture experiment
         matching_cache.py     # opt-in private draft cache after consent/input gates
         budgets.py            # configured single-invocation persistent budget gates
 ```
@@ -272,6 +275,18 @@ Preparation covers likely topics, algorithms and referenced exercises, statistic
 Phase 4 adds interchangeable notification providers and scheduling. Phase 5 adds Streamlit application tracking, separate from source availability. Phase 6 evaluates the hybrid system against the deterministic baseline before SaaS work.
 
 ## 7. Trade-offs and deployment assumptions
+
+The quote-ID experiment separates a new wire schema/prompt from the existing
+native extraction contract. A source-bound catalog assigns IDs to exact bounded
+passages; the wire reply selects IDs and code resolves them, without repairing
+model-supplied text/offsets. All catalog entries are checked, stale/unknown IDs
+reject whole replies, and null/explicit-empty distinctions remain. A separate CLI
+has only catalog export and fixture replay; no inference/cache/budget path exists.
+Resolved facts retain null confidence/reviewer/date and mandatory review, with
+catalog/request/wire/resolved-schema/byte/runtime provenance. This tests structural
+referencing, not semantics or model compatibility. Legacy prompts, native/response/
+cache/reference contracts and dependencies are unchanged. See
+[the experimental contract](docs/QUOTE-EXTRACTION.md).
 
 Offline reference replay composes the existing strict extraction validator with a
 separate single-use fixture snapshot adapter and pure evidence comparator. Reference

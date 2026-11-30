@@ -16,6 +16,11 @@ pending. This is preparation for evaluation, not measured model quality. See
 An explicit `--response-fixture` now supports [offline evidence replay](docs/EXTRACTION-REPLAY.md),
 keeping pending/unknown references outside comparison and making no model calls.
 
+`jobs quote-extraction` adds an experimental fixture-only alternative: select
+source passage IDs and resolve their exact quotations/offsets deterministically.
+It runs only on selected response files; model quality remains unvalidated.
+See [the quote-ID contract](docs/QUOTE-EXTRACTION.md).
+
 ## Source organization
 
 `src/career_intelligence/` groups code into `collection`, `persistence`, `analysis` (including matching and compensation), `providers`, `cli`, `shared`, `evaluation` and `workflows`. Configuration models remain in `config.py`. See the [implemented layout and import boundaries](ARCHITECTURE.md#2-package-layout) before adding a module. The CLI entry point stays `career_intelligence.cli:main`; internal Python imports use the new package paths.

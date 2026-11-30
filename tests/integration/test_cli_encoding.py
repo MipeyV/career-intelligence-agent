@@ -151,3 +151,20 @@ def test_reference_export_survives_cp1252_without_changing_source(
     assert replay.returncode == 0 and not replay.stderr and replay.stdout.isascii()
     assert json.loads(replay.stdout)["comparison"]["status"] == "pending_review"
     assert database.read_bytes() == before
+    quote_args = ["jobs", "quote-extraction", "--config", str(settings), "--job-id", job["id"]]
+    catalog = legacy_cli(*quote_args, "--catalog", cwd=tmp_path)
+    assert catalog.returncode == 0 and catalog.stdout.isascii() and not catalog.stderr
+    packet = json.loads(catalog.stdout)
+    title_quote = next(q for q in packet["catalog"]["quotes"] if q["evidence"]["field"] == "title")
+    wire = packet["response_template"]
+    wire["responsibilities"] = {
+        "items": [{"quote_id": title_quote["quote_id"]}],
+        "empty_quote_id": None,
+    }
+    wire_path = tmp_path / "quote-wire.json"
+    wire_path.write_text(json.dumps(wire), encoding="utf-8")
+    resolved = legacy_cli(*quote_args, "--response-fixture", str(wire_path), cwd=tmp_path)
+    assert resolved.returncode == 0 and resolved.stdout.isascii() and not resolved.stderr
+    # Presence/encoding only; this synthetic category selection is not a semantic annotation.
+    assert json.loads(resolved.stdout)["extraction"]["responsibilities"]["items"][0]["text"] == TEXT
+    assert database.read_bytes() == before
