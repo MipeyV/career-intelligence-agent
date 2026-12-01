@@ -10,8 +10,8 @@ Use a modular monolith: one Python package, one CLI process, one local SQLite da
 
 Product direction approved on 2026-11-30 brings a local browser application,
 profile/CV confirmation and manual tracking forward for personal use from January
-2027. P1 now implements the read-only local opportunities dashboard; profile/CV
-editing and tracking remain planned. Retain the Python
+2027. P1 implements the read-only opportunities view; P2 adds explicitly enabled
+private profile/search editing. CV import and tracking remain planned. Retain the Python
 modular monolith and the working CLI; interface adapters call ordinary application
 services directly, without CLI subprocesses or optional SDK imports. Add only
 packages used by an implemented increment. The [product plan](docs/PRODUCT-PLAN.md)
@@ -64,7 +64,8 @@ src/career_intelligence/
     ui/
         __init__.py           # passive optional adapter package
         __main__.py           # guarded loopback server launch; no data CLI subprocess
-        dashboard.py          # sole optional Streamlit import; read-only list/detail widgets
+        dashboard.py          # optional Streamlit opportunities/navigation adapter
+        profile.py            # optional native profile draft/preview/confirmation forms
     cli/
         __init__.py           # stable career_intelligence.cli:main entry point
         app.py                # argparse commands and orchestration
@@ -78,6 +79,7 @@ src/career_intelligence/
         greenhouse.py         # official board adapter and fixture replay
         service.py            # sequential collection preview
     persistence/
+        profile.py            # private file snapshots/atomic save and bounded explicit refilter
         opportunities.py      # one read-only bounded query snapshot, counts and source health
         sqlite.py             # identity, revisions, lifecycle, queries and filter persistence
         backup.py             # verified SQLite backup/restore
@@ -122,6 +124,7 @@ src/career_intelligence/
     evaluation/
         service.py            # offline synthetic benchmark and recovery evaluation
     workflows/
+        profile.py            # full-profile validation, immutable review preview and save composition
         opportunities.py      # current profile/filter binding and safe explicit links
         extraction.py         # explicit source-only cache orchestration
         extraction_replay.py  # read-only reference/fixture snapshot and safe audit report
@@ -327,6 +330,21 @@ hybrid system against the deterministic baseline; authenticated shared use has
 its own isolation/privacy/operations gate. See the [delivery sequence](docs/PRODUCT-PLAN.md).
 
 ## 7. Trade-offs and deployment assumptions
+
+P2 introduces private profile-file persistence, separate from immutable source SQL
+records and caches. The optional profile adapter calls `workflows.profile`; only
+dashboard/profile UI modules import Streamlit. Bounded file snapshots reuse the
+same safe loader through `model_from_bytes`, preserving legacy file validation.
+The initializer publishes a new private config/profile directory; later saves
+replace only the configured private profile after preview, strict confirmation,
+context/version checks and an OS lock. UI drafts are private per-session transient
+data, never a global profile or an authorization/persistence mechanism.
+
+Explicit refilter takes profile then database locks, checks the current schema
+without Store entry/migration/recovery, and reuses the existing deterministic
+transaction. It is separate from saving and preserves source/cache/budget state.
+No analysis approval or private inference is introduced; hashes detect context
+changes, not authenticated identity. See [the P2 boundary](docs/PROFILE-EDITOR.md).
 
 P1b's description presentation reuses the unchanged normalization primitive moved
 to `shared/html.py`, with the existing Greenhouse private import alias preserved.

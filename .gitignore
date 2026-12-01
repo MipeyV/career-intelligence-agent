@@ -4,6 +4,10 @@
 !.env.example
 *.local.yml
 *.local.yaml
+*.local/
+*.profile.lock
+.profile-*.tmp
+.workspace-*/
 conf/private/
 private/
 cv/

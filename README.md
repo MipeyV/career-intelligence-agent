@@ -9,10 +9,12 @@ journey for personal job searching from January 2027, then prepare a pilot for
 other users after authenticated data isolation is designed and tested. Profile/CV
 confirmation, search preferences, opportunities, an overview and manual application
 tracking are the planned product. **P1 now provides a read-only local opportunities
-dashboard** with search, filters, pagination, details and source freshness. Profile/
-CV editing and application tracking remain planned. See the
+dashboard** with search, filters, pagination, details and source freshness. **P2 adds
+validated private profile/search forms with preview and explicit save**. CV import
+and application tracking remain planned. See the
 [dashboard guide](docs/DASHBOARD.md) and [product delivery plan](docs/PRODUCT-PLAN.md)
-for the implemented slice and release criteria. Profile/search editing is next.
+for the implemented slice and release criteria. [Profile editing](docs/PROFILE-EDITOR.md)
+is opt-in through the local launcher; CV import is the next product milestone.
 P1b now restores supported source headings/lists/bold without changing offer text
 and adds free-order, accent-insensitive word search alongside legacy phrase search.
 This remains lexical search, with no semantic model or automatic synonym expansion.

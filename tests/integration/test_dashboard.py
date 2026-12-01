@@ -78,6 +78,6 @@ def test_app_source_formatting_is_safe_and_original_is_available(dashboard_works
     assert "PRIVATE_SCRIPT" not in str(app)
     app.sidebar.text_input[0].input("engineer research").run()
     assert app.metric[0].value == "34"
-    app.sidebar.selectbox[0].select("phrase").run()
+    app.sidebar.selectbox(key="opportunity_search_mode").select("phrase").run()
     assert app.metric[0].value == "0"
     assert loaded.settings.database_path.read_bytes() == before

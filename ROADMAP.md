@@ -19,8 +19,8 @@ The authoritative delivery sequence and planned R1–R11 acceptance checks are i
 | --- | --- | --- |
 | P0 | Product scope, boundaries, release criteria and updated development order | Merged in PR #34 |
 | P1 | Read-only local opportunities dashboard over existing services/data | Implemented on `feat/local-opportunities-dashboard`; approved optional Streamlit extra |
-| P2 | Explicit validated profile/search edits, durable saves and stale-analysis visibility | Next implementation |
-| P3 | Bounded text-PDF CV import, correction and confirmation | Planned; parser dependency review required |
+| P2 | Explicit validated profile/search edits, durable saves and stale-analysis visibility | Implemented on `feat/local-profile-editor`; opt-in private workspace |
+| P3 | Bounded text-PDF CV import, correction and confirmation | Next implementation; parser dependency review required |
 | P4 | Persistent favorites, application stages, notes and interview dates | Planned |
 | P5 | Verified relevant sources and an explicit bounded refresh workflow | Planned; target-source selection starts early, live checks stay opt-in |
 | P6 | Reviewed analysis presentation and measured real-case model quality | Planned; deterministic usage stays functional without inference |
@@ -99,6 +99,34 @@ link/anchor checks, including all eight planned milestones and 11 acceptance row
 No runtime, dependency, schema, CI workflow or enabled-source change occurred;
 no model, live collection or private CV/profile operation was run. Hosted CI
 checks both existing base/Ollama variants on Windows and Ubuntu on the PR.
+
+### P2 implementation: private profile/search editing
+
+P2 adds complete native candidate/profile forms, transient drafts, validated
+current/proposed previews and explicit confirmed single-file saves. A CLI-only
+initializer stages a new ignored `.local` config/profile directory without
+overwriting examples or copying/creating the source database. Editing requires
+the operator's `--edit-profile` flag and a supported sibling private profile file.
+Full file-context/profile-byte snapshots and a separate OS lock reject stale
+cooperating edits; failed atomic replacement preserves the active file. Form/date/
+evidence/null rules and all existing profile/hash contracts remain authoritative.
+
+An explicit saved-profile refilter action uses the existing deterministic service
+and one transaction, without Store migration/recovery, model or source requests.
+It refuses legacy schemas for writing and bounds current source inputs. Source,
+cache, budget and collection records remain separate from new filter decisions.
+Two private workspace files are tested independently; this is not authenticated
+shared hosting. No dependency, model download, private inference or automatic
+review is added. See [the editor guide](docs/PROFILE-EDITOR.md); P3 follows after P2.
+
+P2 local verification on 2026-12-01 passed 1,427 base tests, 1,513 with Ollama and
+1,435 with dashboard, plus Ruff lint/format, offline build and all three isolated
+wheel checks. Thirty new cases cover services, launcher and actual form behavior.
+A synthetic browser save survived server restart; an explicit refilter updated
+630 jobs in a disposable copy of the public pilot. Original profile/database
+hashes remained unchanged. The 16-case synthetic evaluator retained zero model
+calls, idempotent replay and equal backup/restore state; human annotation review
+and personal/shared release acceptance remain pending.
 
 ## Branches, reviews and CI/CD
 

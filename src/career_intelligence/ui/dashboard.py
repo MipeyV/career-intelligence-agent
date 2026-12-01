@@ -8,6 +8,7 @@ from career_intelligence.config import load_configuration
 from career_intelligence.shared.description import block_markdown
 from career_intelligence.shared.opportunities import OpportunityQuery, OpportunityReadError
 from career_intelligence.shared.validation import ConfigurationError
+from career_intelligence.ui.profile import render_profile
 from career_intelligence.workflows.opportunities import opportunities
 
 DECISIONS = {
@@ -37,11 +38,9 @@ def option_label(value):
 
 
 def render():
-    st.set_page_config(
-        page_title="Career Intelligence · Opportunités", page_icon="◈", layout="wide"
-    )
+    st.set_page_config(page_title="Career Intelligence", page_icon="◈", layout="wide")
     st.title("Votre prochaine étape")
-    st.caption("CAREER INTELLIGENCE · Opportunités · Consultation locale")
+    st.caption("CAREER INTELLIGENCE · Votre recherche d'emploi · Espace local")
     path = os.environ.get("CAREER_DASHBOARD_CONFIG")
     if not path:
         st.error("Lancez le dashboard avec une configuration sélectionnée dans le terminal.")
@@ -52,6 +51,17 @@ def render():
         st.error("La configuration locale est invalide ou inaccessible.")
         return
     # No session/global profile, cached resource or browser-configurable filesystem path.
+    view = st.sidebar.selectbox(
+        "Espace",
+        ["opportunities", "profile"],
+        format_func=lambda value: (
+            "Opportunités" if value == "opportunities" else "Profil et recherche"
+        ),
+        key="navigation",
+    )
+    if view == "profile":
+        render_profile(path, enabled=os.environ.get("CAREER_DASHBOARD_EDIT_PROFILE") == "1")
+        return
     enabled = sum(
         source.enabled for company in loaded.watchlist.companies for source in company.sources
     )
@@ -60,6 +70,7 @@ def render():
     search_mode = st.sidebar.selectbox(
         "Mode de recherche",
         ["words", "phrase"],
+        key="opportunity_search_mode",
         format_func=lambda value: "Tous les mots" if value == "words" else "Phrase littérale",
     )
     st.sidebar.caption(

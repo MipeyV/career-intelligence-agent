@@ -524,6 +524,31 @@ asyncio.run(check())
                 "assert path.read_bytes() == before"
             )
         run(str(python), "-c", dashboard_smoke, cwd=directory, env=env)
+        profile_smoke = (
+            "import json, os; from pathlib import Path; "
+            "from career_intelligence.workflows.profile import initialize_workspace, "
+            "read_snapshot, preview_profile, save_profile; "
+            f"source = Path({str(root / 'conf/settings.yml')!r}); "
+            "config = initialize_workspace(source, Path('profile-smoke.local')); "
+            "snapshot = read_snapshot(config); candidate = json.loads(snapshot.profile_json); "
+            "candidate['preferences']['availability'] = '2027-07'; "
+            "preview = preview_profile(snapshot, candidate, enabled=True); "
+            "save_profile(preview, confirmed=True, enabled=True); "
+            "assert read_snapshot(config).loaded.profile.preferences.availability == '2027-07'; "
+        )
+        if args.extra == "dashboard":
+            profile_smoke += (
+                "import career_intelligence.ui; from streamlit.testing.v1 import AppTest; "
+                "os.environ['CAREER_DASHBOARD_CONFIG'] = str(config.resolve()); "
+                "os.environ['CAREER_DASHBOARD_EDIT_PROFILE'] = '1'; "
+                "os.environ['STREAMLIT_BROWSER_GATHER_USAGE_STATS'] = 'false'; "
+                "app_path = Path(career_intelligence.ui.__file__).with_name('dashboard.py'); "
+                "app = AppTest.from_file(str(app_path)); "
+                "app.session_state['navigation'] = 'profile'; app.run(timeout=30); "
+                "assert not app.exception and not app.error; "
+                "assert any(field.value == '2027-07' for field in app.text_area)"
+            )
+        run(str(python), "-c", profile_smoke, cwd=directory, env=env)
     print("Built wheel installs and validates configuration outside the repository.")
 
 
