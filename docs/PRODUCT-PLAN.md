@@ -112,6 +112,11 @@ and stale indicators update correctly. Tests prove that the configured second
 synthetic workspace is unchanged by editing the first. Configure personal facts
 only in ignored runtime data; keep repository examples synthetic.
 
+The intervening [P2 usability increment](DASHBOARD-USABILITY.md) improves the
+existing browser journey before importing CVs: compact icon tabs, native themes
+and explicit profile application with separate known/uncertain result views.
+It adds no source collection or inference capability and does not change P3's gates.
+
 ### P3 — CV import with confirmation
 
 Initially support bounded text-based PDF input and manual entry. Review and pin

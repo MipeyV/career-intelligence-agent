@@ -30,6 +30,10 @@ def test_launcher_freezes_loopback_and_privacy_options(config_files, monkeypatch
     assert "--server.fileWatcherType=none" in command
     assert "--client.showErrorDetails=none" in command
     assert "--client.showErrorLinks=false" in command
+    assert "--client.toolbarMode=viewer" in command
+    assert "--theme.light.backgroundColor=#F7F9FC" in command
+    assert "--theme.dark.backgroundColor=#101827" in command
+    assert not any(value.startswith("--theme.base=") for value in command)
     assert kwargs["env"]["CAREER_DASHBOARD_CONFIG"] == str(config_files[0].resolve())
     assert kwargs["env"]["CAREER_DASHBOARD_EDIT_PROFILE"] == "0"
 

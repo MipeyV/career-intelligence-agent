@@ -15,6 +15,15 @@ from career_intelligence.workflows.profile import (
 )
 
 ROOT = "profile_editor"
+ICONS = {
+    "preferences": "🎯",
+    "education": "🎓",
+    "experience": "💼",
+    "skills": "🧩",
+    "languages": "🌍",
+    "work_authorizations": "🛂",
+    "projects": "🛠️",
+}
 LABELS = {
     "education": "Formation",
     "experience": "Expérience",
@@ -157,31 +166,48 @@ def _field(value, path, prefix, actions):
         }.get(str(path[-2]), "Valeur")
     key = prefix + ".".join(map(str, path))
     if isinstance(value, dict):
-        return {part: _field(item, (*path, part), prefix, actions) for part, item in value.items()}
+        result = {}
+        columns = st.columns(2)
+        for index, (part, item) in enumerate(value.items()):
+            with columns[index % 2]:
+                result[part] = _field(item, (*path, part), prefix, actions)
+        return result
     if isinstance(value, list) or (
         value is None and (len(path) == 1 or name in {"skills", "evidence"})
     ):
         st.caption(label)
         known = value is not None
         if value is None or len(path) == 1 or name == "skills":
-            state = st.selectbox(
-                label + " · informations",
-                [False, True],
-                index=int(known),
-                format_func=lambda flag: (
-                    "Renseignées (liste éventuellement vide)" if flag else "Non renseignées"
-                ),
+            state = st.toggle(
+                "Renseigner : " + label.lower(),
+                value=known,
                 key=key + ".known",
             )
             if not state:
+                st.caption(
+                    "Information inconnue. Activez pour déclarer des entrées ou une liste vide."
+                )
                 return None
         result = []
         for index, item in enumerate(value or []):
-            with st.expander(f"{label} · {index + 1}", expanded=True):
-                result.append(_field(item, (*path, index), prefix, actions))
-                if st.button("Retirer cette entrée", key=key + f".remove{index}"):
+            with st.container(border=isinstance(item, dict)):
+                if isinstance(item, dict):
+                    st.caption(f"{label} · {index + 1}")
+                    result.append(_field(item, (*path, index), prefix, actions))
+                    remove = st.button(
+                        "Retirer", icon="🗑️", key=key + f".remove{index}", type="tertiary"
+                    )
+                else:
+                    entry, control = st.columns([5, 1.4], vertical_alignment="bottom")
+                    with entry:
+                        result.append(_field(item, (*path, index), prefix, actions))
+                    with control:
+                        remove = st.button(
+                            "Retirer", icon="🗑️", key=key + f".remove{index}", type="tertiary"
+                        )
+                if remove:
                     actions.append((path, index))
-        if len(result) < 20 and st.button("Ajouter une entrée", key=key + ".add"):
+        if len(result) < 20 and st.button("Ajouter", icon="➕", key=key + ".add"):
             actions.append((path, None))
         return result
     if name in BOOLEANS:
@@ -200,8 +226,37 @@ def _field(value, path, prefix, actions):
         return st.selectbox(
             label, ENUMS[name], index=ENUMS[name].index(value), format_func=ENUM_LABELS.get, key=key
         )
-    text = st.text_area(label, value=value or "", key=key, height=68, max_chars=10000)
+    multiline = (
+        name == "description"
+        or (len(path) > 1 and path[-2] in {"evidence", "objectives"})
+        or (isinstance(value, str) and ("\n" in value or "\r" in value))
+    )
+    if multiline:
+        text = st.text_area(label, value=value or "", key=key, height=80, max_chars=10000)
+    else:
+        text = st.text_input(label, value=value or "", key=key, max_chars=10000)
     return None if name in NULLABLE and not text.strip() else text
+
+
+def _preferences(value, prefix, actions):
+    result = copy.deepcopy(value)
+    for heading, names in (
+        ("🎯 Le poste recherché", ("target_roles", "target_seniority")),
+        ("📍 Lieu et disponibilité", ("locations", "availability")),
+        ("💶 Objectifs de rémunération", ("compensation",)),
+        ("🧭 Autres préférences", ("maximum_experience_years", "objectives")),
+    ):
+        st.subheader(heading)
+        columns = st.columns(len(names))
+        for column, name in zip(columns, names, strict=True):
+            with column:
+                result[name] = _field(value[name], ("preferences", name), prefix, actions)
+    st.caption(
+        "Le filtrage actuel examine le titre, le lieu et la politique de niveau. "
+        "La rémunération dépend de la politique configurée. Disponibilité, objectifs et autres "
+        "faits du profil ne sont pas automatiquement vérifiés dans les descriptions."
+    )
+    return result
 
 
 def _show(value, level=0):
@@ -228,7 +283,7 @@ def _show(value, level=0):
 
 
 def render_profile(config_path, *, enabled):
-    st.header("Profil et recherche")
+    st.header("Votre profil, votre recherche")
     if not enabled:
         st.info(
             "L'édition est désactivée. Lancez votre espace privé "
@@ -255,7 +310,8 @@ def render_profile(config_path, *, enabled):
         st.session_state[ROOT] = state
     if st.session_state.pop("profile_saved", False):
         st.success(
-            "Profil enregistré. Les analyses liées à un ancien profil doivent être réévaluées."
+            "Profil enregistré. Cliquez sur « Afficher mes offres filtrées » pour appliquer "
+            "votre recherche aux offres déjà enregistrées."
         )
     conflict = (state["base"].profile_sha, state["base"].context_sha) != (
         snapshot.profile_sha,
@@ -263,7 +319,20 @@ def render_profile(config_path, *, enabled):
     )
     if conflict:
         st.warning(MESSAGES["conflict"])
-    if st.button("Recharger le profil enregistré"):
+    apply_column, reload_column = st.columns([2, 1])
+    apply_clicked = apply_column.button(
+        "Afficher mes offres filtrées", icon="🔎", type="primary", disabled=conflict
+    )
+    reload_clicked = reload_column.button("Recharger le profil enregistré", icon="🔄")
+    if apply_clicked:
+        try:
+            refilter_snapshot(snapshot, enabled=enabled)
+            st.session_state["open_profile_results"] = True
+            st.rerun()
+        except ProfileEditError as exc:
+            st.error(MESSAGES.get(exc.code, "Les résultats n'ont pas pu être actualisés."))
+    st.caption("Les offres utilisent le profil enregistré. Aucune collecte ni appel de modèle.")
+    if reload_clicked:
         st.session_state.pop(ROOT, None)
         st.rerun()
     if not _bounded(state["draft"]):
@@ -273,16 +342,23 @@ def render_profile(config_path, *, enabled):
         )
         return
     st.caption(
-        "Les modifications restent dans le brouillon jusqu'à la confirmation. "
-        "Dates prévues et références déclarées ne sont pas une vérification indépendante."
+        "Modifiez, prévisualisez puis confirmez pour enregistrer. "
+        "Dates prévues et références restent des déclarations."
     )
     st.caption("Non renseigné : information inconnue. Liste vide : aucune entrée déclarée.")
     prefix = f"pe-{snapshot.workspace_id[:12]}-{state['generation']}-"
     actions = []
     draft = copy.deepcopy(state["draft"])
-    for section in ["preferences", *TEMPLATES]:
-        with st.expander(LABELS[section], expanded=section == "preferences"):
-            draft[section] = _field(draft[section], (section,), prefix, actions)
+    sections = ["preferences", *TEMPLATES]
+    tabs = st.tabs([f"{ICONS[section]} {LABELS[section]}" for section in sections])
+    # Eager tabs intentionally keep every field mounted: switching tabs cannot drop draft facts.
+    for tab, section in zip(tabs, sections, strict=True):
+        with tab:
+            draft[section] = (
+                _preferences(draft[section], prefix, actions)
+                if section == "preferences"
+                else _field(draft[section], (section,), prefix, actions)
+            )
     if actions:
         path, index = actions[0]
         candidate = copy.deepcopy(draft)
@@ -302,7 +378,7 @@ def render_profile(config_path, *, enabled):
     if state.get("draft_signature") != signature:
         state["preview"] = None
         state["draft_signature"] = signature
-    if st.button("Prévisualiser les modifications", disabled=conflict):
+    if st.button("Prévisualiser les modifications", icon="👁️", type="primary", disabled=conflict):
         try:
             state["preview"] = preview_profile(state["base"], draft, enabled=enabled)
         except ProfileEditError as exc:
@@ -323,7 +399,8 @@ def render_profile(config_path, *, enabled):
                 json.loads(preview.candidate_json),
             )
             for section in preview.changed_sections:
-                with st.expander(LABELS.get(section, section), expanded=True):
+                with st.container(border=True):
+                    st.subheader(LABELS.get(section, section))
                     left, right = st.columns(2)
                     with left:
                         st.caption("Actuel")
@@ -343,15 +420,3 @@ def render_profile(config_path, *, enabled):
                     st.rerun()
                 except ProfileEditError as exc:
                     st.error(MESSAGES.get(exc.code, "Le profil n'a pas pu être enregistré."))
-    st.divider()
-    st.subheader("Filtrage des offres")
-    st.caption(
-        "Action séparée : recalcule les filtres du profil enregistré, sans modèle ni collecte. "
-        "Le brouillon n'est pas utilisé."
-    )
-    if st.button("Actualiser le filtrage du profil enregistré", disabled=conflict):
-        try:
-            result = refilter_snapshot(snapshot, enabled=enabled)
-            st.success(f"Filtrage actualisé pour {result['job_count']} offres.")
-        except ProfileEditError as exc:
-            st.error(MESSAGES.get(exc.code, "Le filtrage n'a pas été actualisé."))

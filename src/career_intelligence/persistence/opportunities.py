@@ -209,7 +209,17 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
             scope = select(subquery)
             if query.availability:
                 scope = scope.where(subquery.c.availability == query.availability)
-            if query.decision:
+            scope_rows = scope.subquery()
+            scope_decisions = dict(
+                connection.execute(
+                    select(scope_rows.c.decision, func.count()).group_by(scope_rows.c.decision)
+                ).all()
+            )
+            if not set(scope_decisions) <= {"keep", "review", "exclude", "not_current"}:
+                raise StorageError("Stored filter state is invalid")
+            if query.decision == "profile":
+                scope = scope.where(subquery.c.decision.in_(("keep", "review")))
+            elif query.decision:
                 scope = scope.where(subquery.c.decision == query.decision)
             filtered = scope.subquery()
             decisions = dict(
@@ -246,6 +256,7 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
                 page=query.page,
                 page_size=query.page_size,
                 decisions=decisions,
+                scope_decisions=scope_decisions,
                 availability=availability,
                 items=items,
                 selected=selected,
