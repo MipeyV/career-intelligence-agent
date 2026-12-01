@@ -92,10 +92,14 @@ Profile changes naturally invalidate existing revision/profile/filter and review
 analysis bindings. No cache/review is deleted, approved or automatically recomputed.
 The opportunities page exposes missing/stale current filtering as before.
 
-**Actualiser le filtrage du profil enregistré** is a separate explicit action.
+**Afficher mes offres filtrées** is a separate explicit action.
 It uses the saved profile, not unsaved draft fields, and reuses deterministic
 filtering in one transaction. Repeating the same action is idempotent. There is no
 model, discovery request, score, eligibility review, refund or notification.
+After success it opens the explicit-match view at page one and clears additional
+browsing restrictions. The offers page also exposes a separate refresh action
+when results are stale. See [the usability guide](DASHBOARD-USABILITY.md) for
+the current tabs, themes, result views and scope-count semantics.
 
 This operation takes the profile lock then the existing database writer lock;
 it checks schema 7 and deliberately bypasses Store entry/migration/recovery.

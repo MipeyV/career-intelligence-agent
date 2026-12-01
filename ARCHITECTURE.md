@@ -19,6 +19,12 @@ defines the new delivery order and release checks. The user approved the optiona
 Streamlit 1.67.0 dependency set on 2026-11-30; see
 [the dependency review](docs/DASHBOARD-DEPENDENCIES.md).
 
+The [dashboard usability increment](docs/DASHBOARD-USABILITY.md) retains this
+adapter/service split. Filtered results expose an additive union selector and
+pre-decision browsing-scope counts in the same bounded database snapshot. UI
+navigation and native themes perform no writes; only explicit refilter actions
+call the existing saved-profile service. No filter evaluator/hash change occurs.
+
 The local pilot has one trusted operator and an explicitly configured workspace.
 Do not introduce a process-global candidate/profile or accept database/config paths
 from browser input. Durable profile/tracking state belongs behind validated

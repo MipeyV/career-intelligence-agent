@@ -19,6 +19,10 @@ P1b now restores supported source headings/lists/bold without changing offer tex
 and adds free-order, accent-insensitive word search alongside legacy phrase search.
 This remains lexical search, with no semantic model or automatic synonym expansion.
 See [description and search behavior](docs/READABILITY-SEARCH.md).
+The [usability update](docs/DASHBOARD-USABILITY.md) adds icon navigation, profile
+tabs, native light/dark themes and an explicit saved-profile-to-filtered-results
+journey. The default view shows explicit discovery matches; uncertain offers
+remain available separately with counts and explanations.
 The June 2027 school-year horizon is a planning input, not a
 verified qualification or employment availability date.
 

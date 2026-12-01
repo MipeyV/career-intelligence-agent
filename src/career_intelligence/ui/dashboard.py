@@ -1,4 +1,4 @@
-"""Optional read-only local interface; all data access belongs to application services."""
+"""Optional local interface; reads and explicitly selected actions use application services."""
 
 import os
 
@@ -10,12 +10,38 @@ from career_intelligence.shared.opportunities import OpportunityQuery, Opportuni
 from career_intelligence.shared.validation import ConfigurationError
 from career_intelligence.ui.profile import render_profile
 from career_intelligence.workflows.opportunities import opportunities
+from career_intelligence.workflows.profile import ProfileEditError, read_snapshot, refilter_snapshot
 
 DECISIONS = {
-    "keep": "À explorer",
-    "review": "À vérifier",
+    "keep": "Correspondance explicite",
+    "review": "Informations à vérifier",
     "exclude": "Écart explicite",
     "not_current": "Filtrage absent ou périmé",
+}
+VIEWS = {
+    "keep": "✓ Correspondances",
+    "review": "? À vérifier",
+    "profile": "🎯 Sans écart explicite",
+    "all": "☰ Toutes les offres",
+    "exclude": "⊖ Écarts explicites",
+    "not_current": "↻ À actualiser",
+}
+REASONS = {
+    "role_match": "Le titre correspond à un poste recherché.",
+    "role_uncertain": "Le titre ne confirme pas le poste recherché.",
+    "location_match": "Le lieu correspond à un lieu recherché.",
+    "location_uncertain": "Le lieu recherché n'est pas confirmé.",
+    "seniority_excluded": "Le titre indique un niveau écarté par la politique de recherche.",
+    "seniority_ambiguous": "Le niveau du titre demande une vérification.",
+    "work_authorization_requires_review": "L'autorisation de travail reste à vérifier.",
+    "experience_requires_review": "L'expérience demandée reste à vérifier.",
+    "compensation_filter_disabled": "La configuration ne filtre pas sur la rémunération.",
+    "compensation_unknown": "La rémunération n'est pas renseignée de façon comparable.",
+    "compensation_threshold_unknown": "Le seuil de rémunération recherché n'est pas renseigné.",
+    "compensation_aligned": "La rémunération comparable atteint le seuil configuré.",
+    "compensation_below_floor": "La rémunération comparable est sous le seuil configuré.",
+    "compensation_not_comparable": "La rémunération disponible n'est pas comparable au seuil.",
+    "compensation_ambiguous": "La rémunération reste incertaine par rapport au seuil.",
 }
 AVAILABILITY = {
     "listed": "Présente à la dernière observation",
@@ -39,8 +65,8 @@ def option_label(value):
 
 def render():
     st.set_page_config(page_title="Career Intelligence", page_icon="◈", layout="wide")
-    st.title("Votre prochaine étape")
-    st.caption("CAREER INTELLIGENCE · Votre recherche d'emploi · Espace local")
+    st.sidebar.title("◈ Career Intelligence")
+    st.sidebar.caption("Votre espace de recherche d'emploi")
     path = os.environ.get("CAREER_DASHBOARD_CONFIG")
     if not path:
         st.error("Lancez le dashboard avec une configuration sélectionnée dans le terminal.")
@@ -51,43 +77,60 @@ def render():
         st.error("La configuration locale est invalide ou inaccessible.")
         return
     # No session/global profile, cached resource or browser-configurable filesystem path.
-    view = st.sidebar.selectbox(
+    if st.session_state.pop("open_profile_results", False):
+        st.session_state.update(
+            navigation="opportunities",
+            opportunity_view="keep",
+            opportunity_search="",
+            opportunity_company="",
+            opportunity_availability=None,
+            page_number=1,
+        )
+    view = st.sidebar.radio(
         "Espace",
         ["opportunities", "profile"],
         format_func=lambda value: (
-            "Opportunités" if value == "opportunities" else "Profil et recherche"
+            "🔎 Offres" if value == "opportunities" else "👤 Profil et recherche"
         ),
         key="navigation",
     )
+    st.sidebar.caption("◐ Clair / sombre : menu ⋮ en haut à droite → thème.")
+    st.sidebar.divider()
     if view == "profile":
         render_profile(path, enabled=os.environ.get("CAREER_DASHBOARD_EDIT_PROFILE") == "1")
         return
-    enabled = sum(
-        source.enabled for company in loaded.watchlist.companies for source in company.sources
+    st.title("Les offres, selon votre recherche")
+    st.caption("Explorez les correspondances et gardez les informations incertaines à vérifier.")
+    search = st.text_input(
+        "Poste, entreprise ou lieu",
+        max_chars=120,
+        placeholder="Ex. research engineer Paris",
+        key="opportunity_search",
+        icon="🔎",
     )
-    st.sidebar.header("Affiner les opportunités")
-    search = st.sidebar.text_input("Poste, entreprise ou lieu", max_chars=120)
-    search_mode = st.sidebar.selectbox(
-        "Mode de recherche",
-        ["words", "phrase"],
-        key="opportunity_search_mode",
-        format_func=lambda value: "Tous les mots" if value == "words" else "Phrase littérale",
+    decision = st.radio(
+        "Vue des offres",
+        list(VIEWS),
+        horizontal=True,
+        format_func=VIEWS.get,
+        key="opportunity_view",
     )
-    st.sidebar.caption(
-        "Mode mots : ordre libre, accents ignorés. Poste, entreprise et lieu. Sans modèle IA."
-    )
-    company = st.sidebar.text_input("Entreprise exacte", max_chars=120)
-    decision = st.sidebar.selectbox(
-        "Filtrage du profil",
-        [None, *DECISIONS],
-        format_func=lambda v: DECISIONS.get(v, "Tous les résultats"),
-    )
-    availability = st.sidebar.selectbox(
-        "Présence à la source",
-        [None, *AVAILABILITY],
-        format_func=lambda v: AVAILABILITY.get(v, "Toutes les situations"),
-    )
-    size = st.sidebar.selectbox("Offres par page", [10, 20, 50], index=1)
+    with st.sidebar.expander("⚙ Filtres de consultation"):
+        search_mode = st.selectbox(
+            "Mode de recherche",
+            ["words", "phrase"],
+            key="opportunity_search_mode",
+            format_func=lambda value: "Tous les mots" if value == "words" else "Phrase littérale",
+        )
+        st.caption("Mots : ordre libre, accents ignorés, dans le titre, l'entreprise et le lieu.")
+        company = st.text_input("Entreprise exacte", max_chars=120, key="opportunity_company")
+        availability = st.selectbox(
+            "Présence à la source",
+            [None, *AVAILABILITY],
+            key="opportunity_availability",
+            format_func=lambda v: AVAILABILITY.get(v, "Toutes les situations"),
+        )
+        size = st.selectbox("Offres par page", [10, 20, 50], index=1)
     signature = (search, search_mode, company, decision, availability, size)
     if st.session_state.get("query_signature") != signature:
         st.session_state["page_number"] = 1
@@ -99,38 +142,70 @@ def render():
         search=search,
         search_mode=search_mode,
         company=company,
-        decision=decision,
+        decision=None if decision == "all" else decision,
         availability=availability,
         page_size=size,
         page=number,
     )
     try:
         page = opportunities(loaded, query)
-        a, b, c = st.columns(3)
-        a.metric("Offres dans cette recherche", page.total)
-        b.metric(
-            "À explorer / à vérifier",
-            page.decisions.get("keep", 0) + page.decisions.get("review", 0),
-        )
-        c.metric("Sources activées dans la configuration", enabled)
+        counts = page.scope_decisions
+        a, b, c, d = st.columns(4)
+        a.metric("Offres affichables", page.total)
+        b.metric("Correspondances", counts.get("keep", 0))
+        c.metric("À vérifier", counts.get("review", 0))
+        d.metric("À actualiser", counts.get("not_current", 0))
         st.caption(
-            "Compteurs sur toute la recherche, indépendants de la pagination. "
-            "Données de la base sélectionnée ; une base peut contenir des fixtures."
+            f"{sum(counts.values())} offres dans le périmètre de consultation · "
+            f"{counts.get('exclude', 0)} écarts explicites. "
+            "Compteurs indépendants de la pagination."
+        )
+        if counts.get("not_current", 0):
+            st.warning(
+                f"{counts['not_current']} offres n'ont pas de filtrage à jour pour votre profil. "
+                "Enregistrer le profil ne lance pas ce recalcul."
+            )
+            if os.environ.get("CAREER_DASHBOARD_EDIT_PROFILE") == "1":
+                if st.button("Actualiser mes résultats", icon="🔄", type="primary"):
+                    try:
+                        refilter_snapshot(read_snapshot(path), enabled=True)
+                        st.rerun()
+                    except ProfileEditError:
+                        st.error("L'actualisation n'a pas abouti. Le profil reste enregistré.")
+            else:
+                st.info("L'actualisation nécessite un espace privé lancé avec --edit-profile.")
+        st.caption(
+            "Correspondances : les critères de découverte évalués sont satisfaits. "
+            "À vérifier : une information manque ou reste incertaine, "
+            "même pour le poste ou le lieu. "
+            "Ce n'est pas une validation d'éligibilité."
         )
         if not page.items:
-            st.info("Aucune offre sur cette page. Ajustez les filtres ou revenez à la page 1.")
+            st.info(
+                "Aucune offre dans cette vue. Consultez les cas à vérifier, "
+                "actualisez les résultats "
+                "si nécessaire, ou ajustez les filtres de consultation."
+            )
         else:
             listing, body = st.columns([1, 2], gap="large")
             with listing:
-                st.subheader("Opportunités enregistrées")
+                st.subheader("🔎 Résultats")
                 names = {
-                    item.job_id: option_label(f"{item.title} · {item.company}")
+                    item.job_id: option_label(
+                        f"{item.title} · {item.company} · {item.location or 'Lieu inconnu'} "
+                        f"· {DECISIONS[item.decision]}"
+                    )
                     for item in page.items
                 }
                 with st.container(
                     height=min(520, max(160, len(page.items) * 48 + 50)), border=True
                 ):
-                    selected = st.radio("Choisir une offre", list(names), format_func=names.get)
+                    selected = st.radio(
+                        "Choisir une offre",
+                        list(names),
+                        format_func=names.get,
+                        key="selected_offer",
+                    )
                 st.caption(
                     f"Page {page.page} · {len(page.items)} offres affichées sur {page.total}"
                 )
@@ -142,9 +217,9 @@ def render():
                 else:
                     left, right = st.container(), st.container()
                     with left:
-                        st.subheader("Détail de l'offre")
                         st.text(item.title)
                         st.text(f"{item.company} · {item.location or 'Lieu non renseigné'}")
+                        st.text(DECISIONS[item.decision])
                         st.text(AVAILABILITY[item.availability])
                         if item.application_url:
                             st.link_button("Consulter l'offre officielle", item.application_url)
@@ -169,13 +244,6 @@ def render():
                                 "de la description enregistrée."
                             )
                     with right:
-                        st.subheader("Repères")
-                        st.text(AVAILABILITY[item.availability])
-                        st.text(DECISIONS[item.decision])
-                        st.text(f"Première observation : {item.first_seen}")
-                        st.text(
-                            f"Dernière observation : {item.last_seen} · Révision {item.revision}"
-                        )
                         if not item.application_url:
                             st.caption("Lien officiel non renseigné ou non affichable en sécurité.")
                         st.subheader("Explications du filtrage")
@@ -183,10 +251,10 @@ def render():
                             st.info(
                                 "Aucun filtrage actuel enregistré pour ce profil "
                                 "et cette révision. "
-                                "Lancez jobs refilter explicitement depuis le terminal."
+                                "Utilisez l'action d'actualisation au-dessus des résultats."
                             )
                         for reason in item.reasons:
-                            st.text(reason.code.replace("_", " "))
+                            st.text(REASONS.get(reason.code, "Information de filtrage à vérifier."))
                             if reason.evidence is not None:
                                 st.text(f"Source : {reason.evidence}")
                             if reason.preference is not None:
@@ -195,6 +263,12 @@ def render():
                             "Filtrage déterministe uniquement. Les analyses d'éligibilité, "
                             "de matching et le suivi seront intégrés dans les prochains jalons."
                         )
+                        with st.expander("Historique de l'observation"):
+                            st.text(f"Première observation : {item.first_seen}")
+                            st.text(
+                                f"Dernière observation : {item.last_seen} "
+                                f"· Révision {item.revision}"
+                            )
         with st.expander("État et fraîcheur des sources", expanded=not page.items):
             if not page.sources:
                 st.info("Aucun compte rendu de source enregistré.")

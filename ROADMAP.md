@@ -128,6 +128,19 @@ hashes remained unchanged. The 16-case synthetic evaluator retained zero model
 calls, idempotent replay and equal backup/restore state; human annotation review
 and personal/shared release acceptance remain pending.
 
+### P2 usability: explicit filtered results and lighter forms
+
+P2 usability follow-up on `feat/dashboard-usability` replaces nested form
+expanders with icon tabs and compact fields, exposes native light/dark themes,
+and connects explicit profile application to actual filtered results. Default
+explicit matches, uncertain offers, gaps and stale decisions have separate views;
+pre-decision scope counts stay visible in one read-only snapshot. Eleven new
+cases pass within 1,435 base / 1,521 Ollama / 1,446 dashboard tests; final UI
+AppTests, Ruff, offline build, three isolated wheels and synthetic evaluation
+also pass. A synthetic browser example retained 31 matches / 465 uncertain /
+134 gaps among 630 copied public postings. See the
+[behavior and limitations](docs/DASHBOARD-USABILITY.md). P3 remains next.
+
 ## Branches, reviews and CI/CD
 
 The user authorized a direct commit and push of this initial baseline to `main`. Every later increment must use a dedicated branch and a PR to `main`. Start milestone 1.1 on `feat/phase-1-1-bootstrap`; keep each PR focused on a reviewable milestone and report its actual validation results.

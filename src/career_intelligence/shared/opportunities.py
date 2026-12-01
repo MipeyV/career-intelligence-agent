@@ -20,7 +20,7 @@ class OpportunityQuery(StructuredModel):
     search_mode: Literal["phrase", "words"] = "phrase"
     company: Annotated[str, Field(max_length=120)] = ""
     availability: Availability | None = None
-    decision: DecisionState | None = None
+    decision: DecisionState | Literal["profile"] | None = None
     page: Annotated[int, Field(ge=1, le=10000)] = 1
     page_size: Annotated[int, Field(ge=1, le=50)] = 20
     selected_id: Annotated[str, Field(max_length=100)] | None = None
@@ -65,6 +65,7 @@ class OpportunityPage(StructuredModel):
     page: int
     page_size: int
     decisions: dict[str, int]
+    scope_decisions: dict[str, int] = Field(default_factory=dict)
     availability: dict[str, int]
     items: tuple[Opportunity, ...]
     selected: Opportunity | None
