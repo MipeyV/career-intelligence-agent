@@ -519,6 +519,7 @@ asyncio.run(check())
                 "os.environ['STREAMLIT_BROWSER_GATHER_USAGE_STATS'] = 'false'; "
                 "app_path = Path(career_intelligence.ui.__file__).with_name('dashboard.py'); "
                 "app = AppTest.from_file(str(app_path)); "
+                "app.session_state['navigation'] = 'opportunities'; "
                 "app.session_state['opportunity_view'] = 'all'; app.run(timeout=30); "
                 "assert not app.exception and not app.error; "
                 "assert app.metric[0].value == '2'; "
@@ -547,7 +548,9 @@ asyncio.run(check())
                 "app = AppTest.from_file(str(app_path)); "
                 "app.session_state['navigation'] = 'profile'; app.run(timeout=30); "
                 "assert not app.exception and not app.error; "
-                "assert any(field.value == '2027-07' for field in app.text_input)"
+                "assert any(field.value == '2027-07' for field in app.text_input); "
+                "app.sidebar.radio(key='navigation').set_value('assistant').run(timeout=30); "
+                "assert not app.exception and not app.error and app.chat_input"
             )
         run(str(python), "-c", profile_smoke, cwd=directory, env=env)
     print("Built wheel installs and validates configuration outside the repository.")

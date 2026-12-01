@@ -6,6 +6,7 @@ import json
 
 import streamlit as st
 
+from career_intelligence.ui.icons import heading
 from career_intelligence.workflows.profile import (
     ProfileEditError,
     preview_profile,
@@ -15,15 +16,6 @@ from career_intelligence.workflows.profile import (
 )
 
 ROOT = "profile_editor"
-ICONS = {
-    "preferences": "🎯",
-    "education": "🎓",
-    "experience": "💼",
-    "skills": "🧩",
-    "languages": "🌍",
-    "work_authorizations": "🛂",
-    "projects": "🛠️",
-}
 LABELS = {
     "education": "Formation",
     "experience": "Expérience",
@@ -195,7 +187,10 @@ def _field(value, path, prefix, actions):
                     st.caption(f"{label} · {index + 1}")
                     result.append(_field(item, (*path, index), prefix, actions))
                     remove = st.button(
-                        "Retirer", icon="🗑️", key=key + f".remove{index}", type="tertiary"
+                        "Retirer",
+                        icon=":material/remove:",
+                        key=key + f".remove{index}",
+                        type="tertiary",
                     )
                 else:
                     entry, control = st.columns([5, 1.4], vertical_alignment="bottom")
@@ -203,11 +198,14 @@ def _field(value, path, prefix, actions):
                         result.append(_field(item, (*path, index), prefix, actions))
                     with control:
                         remove = st.button(
-                            "Retirer", icon="🗑️", key=key + f".remove{index}", type="tertiary"
+                            "Retirer",
+                            icon=":material/remove:",
+                            key=key + f".remove{index}",
+                            type="tertiary",
                         )
                 if remove:
                     actions.append((path, index))
-        if len(result) < 20 and st.button("Ajouter", icon="➕", key=key + ".add"):
+        if len(result) < 20 and st.button("Ajouter", icon=":material/add:", key=key + ".add"):
             actions.append((path, None))
         return result
     if name in BOOLEANS:
@@ -240,13 +238,13 @@ def _field(value, path, prefix, actions):
 
 def _preferences(value, prefix, actions):
     result = copy.deepcopy(value)
-    for heading, names in (
-        ("🎯 Le poste recherché", ("target_roles", "target_seniority")),
-        ("📍 Lieu et disponibilité", ("locations", "availability")),
-        ("💶 Objectifs de rémunération", ("compensation",)),
-        ("🧭 Autres préférences", ("maximum_experience_years", "objectives")),
+    for title, names in (
+        ("Le poste recherché", ("target_roles", "target_seniority")),
+        ("Lieu et disponibilité", ("locations", "availability")),
+        ("Objectifs de rémunération", ("compensation",)),
+        ("Autres préférences", ("maximum_experience_years", "objectives")),
     ):
-        st.subheader(heading)
+        st.subheader(title)
         columns = st.columns(len(names))
         for column, name in zip(columns, names, strict=True):
             with column:
@@ -283,7 +281,7 @@ def _show(value, level=0):
 
 
 def render_profile(config_path, *, enabled):
-    st.header("Votre profil, votre recherche")
+    heading("Votre profil", "person")
     if not enabled:
         st.info(
             "L'édition est désactivée. Lancez votre espace privé "
@@ -321,9 +319,11 @@ def render_profile(config_path, *, enabled):
         st.warning(MESSAGES["conflict"])
     apply_column, reload_column = st.columns([2, 1])
     apply_clicked = apply_column.button(
-        "Afficher mes offres filtrées", icon="🔎", type="primary", disabled=conflict
+        "Afficher mes offres filtrées", icon=":material/search:", type="primary", disabled=conflict
     )
-    reload_clicked = reload_column.button("Recharger le profil enregistré", icon="🔄")
+    reload_clicked = reload_column.button(
+        "Recharger le profil enregistré", icon=":material/refresh:"
+    )
     if apply_clicked:
         try:
             refilter_snapshot(snapshot, enabled=enabled)
@@ -350,7 +350,7 @@ def render_profile(config_path, *, enabled):
     actions = []
     draft = copy.deepcopy(state["draft"])
     sections = ["preferences", *TEMPLATES]
-    tabs = st.tabs([f"{ICONS[section]} {LABELS[section]}" for section in sections])
+    tabs = st.tabs([LABELS[section] for section in sections])
     # Eager tabs intentionally keep every field mounted: switching tabs cannot drop draft facts.
     for tab, section in zip(tabs, sections, strict=True):
         with tab:
@@ -378,7 +378,12 @@ def render_profile(config_path, *, enabled):
     if state.get("draft_signature") != signature:
         state["preview"] = None
         state["draft_signature"] = signature
-    if st.button("Prévisualiser les modifications", icon="👁️", type="primary", disabled=conflict):
+    if st.button(
+        "Prévisualiser les modifications",
+        icon=":material/visibility:",
+        type="primary",
+        disabled=conflict,
+    ):
         try:
             state["preview"] = preview_profile(state["base"], draft, enabled=enabled)
         except ProfileEditError as exc:

@@ -24,6 +24,7 @@ class OpportunityQuery(StructuredModel):
     page: Annotated[int, Field(ge=1, le=10000)] = 1
     page_size: Annotated[int, Field(ge=1, le=50)] = 20
     selected_id: Annotated[str, Field(max_length=100)] | None = None
+    order: Literal["recorded", "discovery"] = "recorded"
 
 
 class OpportunityReason(StructuredModel):
@@ -49,6 +50,7 @@ class Opportunity(StructuredModel):
     description_view: DescriptionView | None = None
     application_url: str | None = None
     reasons: tuple[OpportunityReason, ...] = ()
+    title_word_overlap: bool | None = None
 
 
 class SourceHealth(StructuredModel):
@@ -66,6 +68,8 @@ class OpportunityPage(StructuredModel):
     page_size: int
     decisions: dict[str, int]
     scope_decisions: dict[str, int] = Field(default_factory=dict)
+    scope_reasons: dict[str, int] = Field(default_factory=dict)
+    company_count: int = 0
     availability: dict[str, int]
     items: tuple[Opportunity, ...]
     selected: Opportunity | None

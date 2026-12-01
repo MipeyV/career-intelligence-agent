@@ -4,7 +4,7 @@ import unicodedata
 from pathlib import Path
 
 from pydantic import ValidationError
-from sqlalchemy import LargeBinary, case, cast, func, select
+from sqlalchemy import LargeBinary, case, cast, func, literal, select, true
 from sqlalchemy.exc import SQLAlchemyError
 
 from career_intelligence.analysis.filtering import FILTER_VERSION, FilterDecision
@@ -27,7 +27,7 @@ from career_intelligence.shared.opportunities import (
     OpportunityReason,
     SourceHealth,
 )
-from career_intelligence.shared.search import word_matcher
+from career_intelligence.shared.search import word_matcher, words
 
 
 def _fold(value):
@@ -102,7 +102,9 @@ def _sources(connection):
     return sources, count
 
 
-def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) -> OpportunityPage:
+def read_opportunities(
+    path: Path, query: OpportunityQuery, config_hash: str, *, title_terms=None
+) -> OpportunityPage:
     """No Store/writer, schema migration, recovery, cache, provider or collection work."""
     query = OpportunityQuery.model_validate(query.model_dump())
     if not path.is_file():
@@ -115,6 +117,19 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
             raw.create_function(
                 "dashboard_words", 1, word_matcher(query.search), deterministic=True
             )
+            if title_terms is not None and (
+                not isinstance(title_terms, frozenset)
+                or len(title_terms) > 128
+                or any(not isinstance(term, str) or len(term) > 16384 for term in title_terms)
+            ):
+                raise StorageError("Discovery terms exceed supported bounds")
+
+            def title_overlap(value):
+                if title_terms is None or not isinstance(value, str) or len(value) > 10000:
+                    return None
+                return int(bool(title_terms & words(value)))
+
+            raw.create_function("dashboard_title_words", 1, title_overlap, deterministic=True)
             # Bound expensive scans independently of result/page limits (5M VM instructions).
             remaining = 5000
 
@@ -160,6 +175,11 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
                     func.coalesce(states.c.availability, "uncertain").label("availability"),
                     func.coalesce(filter_decisions.c.decision, "not_current").label("decision"),
                     filter_decisions.c.details.label("filter_details"),
+                    (
+                        (func.dashboard_title_words(value("title")) == 1)
+                        if query.order == "discovery"
+                        else literal(None)
+                    ).label("title_word_overlap"),
                     func.substr(value("description"), 1, 100000).label("description"),
                     func.json_type(revisions.c.payload, "$.description").label("description_type"),
                     case(
@@ -217,6 +237,21 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
             )
             if not set(scope_decisions) <= {"keep", "review", "exclude", "not_current"}:
                 raise StorageError("Stored filter state is invalid")
+            reason_rows = func.json_each(scope_rows.c.filter_details, "$.reasons").table_valued(
+                "value"
+            )
+            code = func.json_extract(reason_rows.c.value, "$.code")
+            scope_reasons = dict(
+                connection.execute(
+                    select(code, func.count(func.distinct(scope_rows.c.job_id)))
+                    .select_from(scope_rows.join(reason_rows, true()))
+                    .where(code.in_(("role_uncertain", "location_uncertain", "seniority_excluded")))
+                    .group_by(code)
+                ).all()
+            )
+            company_count = connection.scalar(
+                select(func.count(func.distinct(scope_rows.c.company)))
+            )
             if query.decision == "profile":
                 scope = scope.where(subquery.c.decision.in_(("keep", "review")))
             elif query.decision:
@@ -234,7 +269,27 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
             )
             if not set(decisions) <= {"keep", "review", "exclude", "not_current"}:
                 raise StorageError("Stored filter state is invalid")
-            ordered = select(filtered).order_by(filtered.c.first_seen.desc(), filtered.c.job_id)
+            ordered = select(filtered)
+            if query.order == "discovery":
+                reason_rows = func.json_each(filtered.c.filter_details, "$.reasons").table_valued(
+                    "value"
+                )
+                role_match = (
+                    select(1)
+                    .select_from(reason_rows)
+                    .where(func.json_extract(reason_rows.c.value, "$.code") == "role_match")
+                    .correlate(filtered)
+                    .exists()
+                )
+                ordered = ordered.order_by(
+                    case((filtered.c.decision == "keep", 0), else_=1),
+                    role_match.desc(),
+                    filtered.c.title_word_overlap.desc(),
+                    func.json_extract(filtered.c.filter_details, "$.location_rank")
+                    .is_not(None)
+                    .desc(),
+                )
+            ordered = ordered.order_by(filtered.c.first_seen.desc(), filtered.c.job_id)
             rows = connection.execute(
                 ordered.limit(query.page_size).offset((query.page - 1) * query.page_size)
             ).mappings()
@@ -257,6 +312,8 @@ def read_opportunities(path: Path, query: OpportunityQuery, config_hash: str) ->
                 page_size=query.page_size,
                 decisions=decisions,
                 scope_decisions=scope_decisions,
+                scope_reasons=scope_reasons,
+                company_count=company_count,
                 availability=availability,
                 items=items,
                 selected=selected,

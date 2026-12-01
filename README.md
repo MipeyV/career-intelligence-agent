@@ -21,8 +21,12 @@ This remains lexical search, with no semantic model or automatic synonym expansi
 See [description and search behavior](docs/READABILITY-SEARCH.md).
 The [usability update](docs/DASHBOARD-USABILITY.md) adds icon navigation, profile
 tabs, native light/dark themes and an explicit saved-profile-to-filtered-results
-journey. The default view shows explicit discovery matches; uncertain offers
-remain available separately with counts and explanations.
+journey. That increment initially selected explicit discovery matches, with
+uncertain offers available separately through counts and explanations.
+The subsequent [search conversation](docs/SEARCH-ASSISTANT.md) replaces emojis with
+monochrome glyphs, opens with a minimal local dialogue, proposes editable criteria
+with optional questions, and defaults to exploration including uncertain offers.
+Its interpretation is lexical, not a semantic chatbot; no model is called.
 The June 2027 school-year horizon is a planning input, not a
 verified qualification or employment availability date.
 

@@ -141,6 +141,20 @@ also pass. A synthetic browser example retained 31 matches / 465 uncertain /
 134 gaps among 630 copied public postings. See the
 [behavior and limitations](docs/DASHBOARD-USABILITY.md). P3 remains next.
 
+### P2 conversation and exploratory discovery
+
+The 2026-12-01 follow-up on `feat/search-assistant-and-discovery` implements the
+user-selected local conversation with optional questions, autocompleted editable
+criteria and explicit confirmation. Owned monochrome SVGs replace emoji adornment.
+Default exploratory results retain uncertain opportunities; bounded lexical title
+hints guide ordering without becoming semantic matches or changing the evaluator.
+Six public-source/synthetic-preference scenarios explain strict-zero results on
+the single-employer pilot. Thirty-five new cases pass within 1,462 base / 1,548
+Ollama / 1,481 dashboard tests, plus Ruff, builds, isolated wheels and synthetic
+evaluation. See [the scope and measured limitations](docs/SEARCH-ASSISTANT.md).
+Semantic conversation, private inference and broader source coverage remain gated;
+P3 CV import is still the next planned product milestone.
+
 ## Branches, reviews and CI/CD
 
 The user authorized a direct commit and push of this initial baseline to `main`. Every later increment must use a dedicated branch and a PR to `main`. Start milestone 1.1 on `feat/phase-1-1-bootstrap`; keep each PR focused on a reviewable milestone and report its actual validation results.

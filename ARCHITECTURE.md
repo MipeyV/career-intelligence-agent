@@ -25,6 +25,15 @@ pre-decision browsing-scope counts in the same bounded database snapshot. UI
 navigation and native themes perform no writes; only explicit refilter actions
 call the existing saved-profile service. No filter evaluator/hash change occurs.
 
+The [conversation increment](docs/SEARCH-ASSISTANT.md) adds `analysis/search_intent.py`
+for bounded lexical proposals, reexported through the existing profile workflow.
+`ui/assistant.py` owns transient messages and corrected preferences;
+`ui/icons.py`/`ui/labels.py` own static SVGs and literal widget previews. Full profile
+validation/save remains in existing services. The opportunity read adds bounded
+discovery ordering/title hints and fixed aggregate diagnostics inside one snapshot,
+without writing decisions or changing the native evaluator. Optional UI imports
+remain inside the UI adapter; no provider, agent framework or SDK is added.
+
 The local pilot has one trusted operator and an explicitly configured workspace.
 Do not introduce a process-global candidate/profile or accept database/config paths
 from browser input. Durable profile/tracking state belongs behind validated
@@ -72,6 +81,9 @@ src/career_intelligence/
         __main__.py           # guarded loopback server launch; no data CLI subprocess
         dashboard.py          # optional Streamlit opportunities/navigation adapter
         profile.py            # optional native profile draft/preview/confirmation forms
+        assistant.py          # bounded local conversation and corrected preference confirmation
+        icons.py              # fixed owned monochrome SVGs; no source-driven geometry
+        labels.py             # literal widget previews without rich syntax execution
     cli/
         __init__.py           # stable career_intelligence.cli:main entry point
         app.py                # argparse commands and orchestration
@@ -95,6 +107,7 @@ src/career_intelligence/
         inference_budget.py   # transactional shared reservations and read-only usage
         provider_usage.py     # bounded scalar observations and SQL aggregation
     analysis/
+        search_intent.py      # configured lexical preference proposals, no semantic model
         filtering.py          # conservative deterministic discovery filters
         extraction.py         # quoted extraction validation and provider-neutral orchestration
         extraction_review.py  # bound local reference documents; no provider or scoring
