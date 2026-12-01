@@ -126,8 +126,8 @@ def test_confirm_then_apply_opens_real_filtered_results_without_using_unsaved_dr
     button(app, "Afficher mes offres filtrées").click().run(timeout=20)
     assert not app.exception and not app.error
     assert app.sidebar.radio(key="navigation").value == "opportunities"
-    assert app.radio(key="opportunity_view").value == "keep"
-    assert app.metric[0].value == "34" and app.metric[2].value == "1"
+    assert app.radio(key="opportunity_view").value == "profile"
+    assert app.metric[0].value == "35" and app.metric[2].value == "1"
     assert read_snapshot(path).loaded.profile.preferences.target_roles == ["Research Engineer"]
     app.radio(key="opportunity_view").set_value("review").run()
     assert app.metric[0].value == "1" and app.metric[1].value == "34"

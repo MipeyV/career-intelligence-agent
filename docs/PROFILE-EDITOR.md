@@ -96,10 +96,12 @@ The opportunities page exposes missing/stale current filtering as before.
 It uses the saved profile, not unsaved draft fields, and reuses deterministic
 filtering in one transaction. Repeating the same action is idempotent. There is no
 model, discovery request, score, eligibility review, refund or notification.
-After success it opens the explicit-match view at page one and clears additional
+After success it opens the exploratory keep/review view at page one and clears additional
 browsing restrictions. The offers page also exposes a separate refresh action
 when results are stale. See [the usability guide](DASHBOARD-USABILITY.md) for
 the current tabs, themes, result views and scope-count semantics.
+The newer [search conversation](SEARCH-ASSISTANT.md) offers a minimal preference
+entry point with autocomplete; the complete advanced editor remains available.
 
 This operation takes the profile lock then the existing database writer lock;
 it checks schema 7 and deliberately bypasses Store entry/migration/recovery.

@@ -12,6 +12,8 @@ a separate saved-profile refilter action. CV import, tracking, collection button
 and AI presentation remain later [product milestones](PRODUCT-PLAN.md).
 The [usability guide](DASHBOARD-USABILITY.md) describes the current icon navigation,
 profile tabs, light/dark menu and explicit filtered-results journey.
+The newer [conversation guide](SEARCH-ASSISTANT.md) describes the current minimal
+entry page, default exploration, fixed uncertainty diagnostics and lexical ordering.
 
 ## Install and launch
 
@@ -52,13 +54,15 @@ selects. It does not silently collect the watchlist or seed demonstration record
   matches the whole displayed company name. See [P1b](READABILITY-SEARCH.md).
 - The page size is 10, 20 or 50. Changing any search filter/page-size resets the
   page to one. A page beyond the results is empty while the full count stays visible.
-- The default **Correspondances** view selects current `keep` decisions. Uncertain,
+- The default **À explorer** view selects current `keep` and `review` decisions. Uncertain,
   excluded and missing/stale decisions remain accessible in their own views, with
   counters for the browsing scope before the selected decision view. Profile edits
   require explicit confirmation and then **Afficher mes offres filtrées**; missing
   current decisions also expose **Actualiser mes résultats** in the offers page.
-- Ordering is descending stored first observation, then job ID for stable ties.
-  This is display order, not a match ranking or application recommendation.
+- The UI orders evaluated matches, native title matches, shared title words and
+  known location before the stable observation/job-ID tie order. The API default
+  retains recorded observation order. This is exploratory display order, not a
+  reviewed matching rank or application recommendation.
 - “À explorer”, “À vérifier” and “Écart explicite” are stored deterministic
   discovery decisions. A missing current revision/profile/filter hash is shown as
   “Filtrage absent ou périmé”, with no automatic recomputation. Run `jobs refilter`

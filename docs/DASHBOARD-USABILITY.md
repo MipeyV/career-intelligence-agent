@@ -1,5 +1,11 @@
 # Dashboard usability and filtered results
 
+This guide records the earlier usability increment. The later
+[conversation/exploration increment](SEARCH-ASSISTANT.md) replaces its emojis,
+changes the initial decision view to keep/review exploration, adds a minimal local
+conversation and replaces default recorded ordering with explicit UI discovery
+ordering. Its historical verification below remains a record of the earlier slice.
+
 This increment improves the existing optional Streamlit application without a new
 framework or dependency. The sidebar has icon-labelled navigation, profile facts
 use seven tabs instead of nested expandable sections, and short fields use compact

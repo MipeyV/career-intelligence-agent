@@ -6,6 +6,11 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
+from career_intelligence.analysis.search_intent import (
+    SearchIntentError,
+    propose_search,
+    search_catalog,
+)
 from career_intelligence.config import CandidateProfile
 from career_intelligence.persistence.profile import (
     ProfileEditError,
@@ -87,4 +92,7 @@ __all__ = [
     "refilter_snapshot",
     "preview_profile",
     "save_profile",
+    "SearchIntentError",
+    "search_catalog",
+    "propose_search",
 ]

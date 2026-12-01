@@ -8,6 +8,9 @@ from career_intelligence.config import load_configuration
 from career_intelligence.shared.description import block_markdown
 from career_intelligence.shared.opportunities import OpportunityQuery, OpportunityReadError
 from career_intelligence.shared.validation import ConfigurationError
+from career_intelligence.ui.assistant import render_assistant
+from career_intelligence.ui.icons import heading, svg
+from career_intelligence.ui.labels import option_label
 from career_intelligence.ui.profile import render_profile
 from career_intelligence.workflows.opportunities import opportunities
 from career_intelligence.workflows.profile import ProfileEditError, read_snapshot, refilter_snapshot
@@ -19,12 +22,12 @@ DECISIONS = {
     "not_current": "Filtrage absent ou périmé",
 }
 VIEWS = {
-    "keep": "✓ Correspondances",
-    "review": "? À vérifier",
-    "profile": "🎯 Sans écart explicite",
-    "all": "☰ Toutes les offres",
-    "exclude": "⊖ Écarts explicites",
-    "not_current": "↻ À actualiser",
+    "profile": "À explorer",
+    "keep": "Correspondances explicites",
+    "review": "À vérifier",
+    "all": "Toutes les offres",
+    "exclude": "Écarts explicites",
+    "not_current": "À actualiser",
 }
 REASONS = {
     "role_match": "Le titre correspond à un poste recherché.",
@@ -56,16 +59,11 @@ STATUS = {
 }
 
 
-def option_label(value):
-    # Widget options are previews; source facts below use plain text without Markdown.
-    return value.translate(str.maketrans({"[": "［", "]": "］", "<": "‹", ">": "›", "!": "！"}))[
-        :240
-    ]
-
-
 def render():
-    st.set_page_config(page_title="Career Intelligence", page_icon="◈", layout="wide")
-    st.sidebar.title("◈ Career Intelligence")
+    st.set_page_config(page_title="Career Intelligence", page_icon=svg("compass"), layout="wide")
+    with st.sidebar:
+        st.image(svg("compass", dark=st.context.theme.type == "dark"), width=32)
+        st.subheader("Career Intelligence")
     st.sidebar.caption("Votre espace de recherche d'emploi")
     path = os.environ.get("CAREER_DASHBOARD_CONFIG")
     if not path:
@@ -80,7 +78,7 @@ def render():
     if st.session_state.pop("open_profile_results", False):
         st.session_state.update(
             navigation="opportunities",
-            opportunity_view="keep",
+            opportunity_view="profile",
             opportunity_search="",
             opportunity_company="",
             opportunity_availability=None,
@@ -88,25 +86,30 @@ def render():
         )
     view = st.sidebar.radio(
         "Espace",
-        ["opportunities", "profile"],
-        format_func=lambda value: (
-            "🔎 Offres" if value == "opportunities" else "👤 Profil et recherche"
-        ),
+        ["assistant", "opportunities", "profile"],
+        format_func={
+            "assistant": "Ma recherche",
+            "opportunities": "Offres",
+            "profile": "Profil avancé",
+        }.get,
         key="navigation",
     )
-    st.sidebar.caption("◐ Clair / sombre : menu ⋮ en haut à droite → thème.")
+    st.sidebar.caption("Clair / sombre : menu ⋮ → thème.")
     st.sidebar.divider()
     if view == "profile":
         render_profile(path, enabled=os.environ.get("CAREER_DASHBOARD_EDIT_PROFILE") == "1")
         return
-    st.title("Les offres, selon votre recherche")
-    st.caption("Explorez les correspondances et gardez les informations incertaines à vérifier.")
+    if view == "assistant":
+        render_assistant(path, enabled=os.environ.get("CAREER_DASHBOARD_EDIT_PROFILE") == "1")
+        return
+    heading("Opportunités à explorer", "search")
+    st.caption("Les préférences orientent le tri. Les informations incertaines restent visibles.")
     search = st.text_input(
         "Poste, entreprise ou lieu",
         max_chars=120,
         placeholder="Ex. research engineer Paris",
         key="opportunity_search",
-        icon="🔎",
+        icon=":material/search:",
     )
     decision = st.radio(
         "Vue des offres",
@@ -115,7 +118,7 @@ def render():
         format_func=VIEWS.get,
         key="opportunity_view",
     )
-    with st.sidebar.expander("⚙ Filtres de consultation"):
+    with st.sidebar.expander("Filtres de consultation"):
         search_mode = st.selectbox(
             "Mode de recherche",
             ["words", "phrase"],
@@ -146,27 +149,42 @@ def render():
         availability=availability,
         page_size=size,
         page=number,
+        order="discovery",
     )
     try:
         page = opportunities(loaded, query)
         counts = page.scope_decisions
-        a, b, c, d = st.columns(4)
-        a.metric("Offres affichables", page.total)
-        b.metric("Correspondances", counts.get("keep", 0))
-        c.metric("À vérifier", counts.get("review", 0))
-        d.metric("À actualiser", counts.get("not_current", 0))
-        st.caption(
-            f"{sum(counts.values())} offres dans le périmètre de consultation · "
-            f"{counts.get('exclude', 0)} écarts explicites. "
-            "Compteurs indépendants de la pagination."
-        )
+        st.metric("Offres à explorer dans cette vue", page.total)
+        with st.expander("Comprendre les résultats"):
+            a, b, c = st.columns(3)
+            a.metric("Correspondances", counts.get("keep", 0))
+            b.metric("À vérifier", counts.get("review", 0))
+            c.metric("À actualiser", counts.get("not_current", 0))
+            st.caption(
+                f"{sum(counts.values())} offres dans le périmètre de consultation · "
+                f"{counts.get('exclude', 0)} écarts explicites · "
+                f"{page.company_count} entreprise(s). "
+                "Compteurs indépendants de la pagination."
+            )
+            st.caption(
+                "Les correspondances évaluées passent d'abord, puis les offres dont le titre "
+                "correspond, les mots communs avec vos postes, puis le lieu confirmé. "
+                "Les autres restent accessibles. "
+                "Ce tri de découverte n'est pas un score de matching ou d'éligibilité."
+            )
+            for code, label in (
+                ("role_uncertain", "Poste non confirmé"),
+                ("location_uncertain", "Lieu non confirmé"),
+                ("seniority_excluded", "Niveau écarté par la politique"),
+            ):
+                st.text(f"{label} : {page.scope_reasons.get(code, 0)}")
         if counts.get("not_current", 0):
             st.warning(
                 f"{counts['not_current']} offres n'ont pas de filtrage à jour pour votre profil. "
                 "Enregistrer le profil ne lance pas ce recalcul."
             )
             if os.environ.get("CAREER_DASHBOARD_EDIT_PROFILE") == "1":
-                if st.button("Actualiser mes résultats", icon="🔄", type="primary"):
+                if st.button("Actualiser mes résultats", icon=":material/refresh:", type="primary"):
                     try:
                         refilter_snapshot(read_snapshot(path), enabled=True)
                         st.rerun()
@@ -174,12 +192,6 @@ def render():
                         st.error("L'actualisation n'a pas abouti. Le profil reste enregistré.")
             else:
                 st.info("L'actualisation nécessite un espace privé lancé avec --edit-profile.")
-        st.caption(
-            "Correspondances : les critères de découverte évalués sont satisfaits. "
-            "À vérifier : une information manque ou reste incertaine, "
-            "même pour le poste ou le lieu. "
-            "Ce n'est pas une validation d'éligibilité."
-        )
         if not page.items:
             st.info(
                 "Aucune offre dans cette vue. Consultez les cas à vérifier, "
@@ -189,7 +201,7 @@ def render():
         else:
             listing, body = st.columns([1, 2], gap="large")
             with listing:
-                st.subheader("🔎 Résultats")
+                st.subheader("Résultats")
                 names = {
                     item.job_id: option_label(
                         f"{item.title} · {item.company} · {item.location or 'Lieu inconnu'} "
@@ -220,6 +232,11 @@ def render():
                         st.text(item.title)
                         st.text(f"{item.company} · {item.location or 'Lieu non renseigné'}")
                         st.text(DECISIONS[item.decision])
+                        if item.title_word_overlap and item.decision != "keep":
+                            st.caption(
+                                "Des mots du poste recherché figurent dans ce titre ; "
+                                "sens à vérifier."
+                            )
                         st.text(AVAILABILITY[item.availability])
                         if item.application_url:
                             st.link_button("Consulter l'offre officielle", item.application_url)

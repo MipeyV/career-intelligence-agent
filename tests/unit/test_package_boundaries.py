@@ -72,5 +72,8 @@ def test_optional_sdk_imports_stay_inside_the_ollama_adapter():
 
 def test_optional_ui_framework_stays_inside_dashboard_adapter():
     for path in PACKAGE.rglob("*.py"):
-        if path not in {PACKAGE / "ui/dashboard.py", PACKAGE / "ui/profile.py"}:
+        if path not in {
+            PACKAGE / name
+            for name in ("ui/dashboard.py", "ui/profile.py", "ui/assistant.py", "ui/icons.py")
+        }:
             assert not any(within(dependency, "streamlit") for dependency in imports(path))

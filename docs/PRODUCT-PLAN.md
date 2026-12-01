@@ -116,6 +116,10 @@ The intervening [P2 usability increment](DASHBOARD-USABILITY.md) improves the
 existing browser journey before importing CVs: compact icon tabs, native themes
 and explicit profile application with separate known/uncertain result views.
 It adds no source collection or inference capability and does not change P3's gates.
+On 2026-12-01 the user further selected a conversation-first preference entry with
+optional questions and requested less restrictive exploration plus filter tests.
+The [implemented lexical conversation](SEARCH-ASSISTANT.md) supplies that bounded
+journey without model calls; semantic interpretation remains unvalidated/later work.
 
 ### P3 — CV import with confirmation
 

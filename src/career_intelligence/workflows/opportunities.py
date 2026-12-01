@@ -13,6 +13,7 @@ from career_intelligence.shared.opportunities import (
     OpportunityQuery,
     OpportunityReadError,
 )
+from career_intelligence.shared.search import words
 
 
 def application_link(value: str | None) -> str | None:
@@ -37,10 +38,19 @@ def application_link(value: str | None) -> str | None:
 def opportunities(loaded: LoadedConfiguration, query: OpportunityQuery) -> OpportunityPage:
     """The caller supplies operator-loaded configuration, never a browser-selected path."""
     try:
+        title_terms = None
+        if query.order == "discovery":
+            roles = loaded.profile.preferences.target_roles
+            if sum(map(len, roles)) > 16384:
+                raise OpportunityReadError("Discovery terms exceed supported bounds")
+            title_terms = frozenset(word for role in roles for word in words(role))
+            if len(title_terms) > 128:
+                raise OpportunityReadError("Discovery terms exceed supported bounds")
         page = read_opportunities(
             loaded.settings.database_path,
             query,
             configuration_hash(loaded.profile, loaded.settings.filters),
+            title_terms=title_terms,
         )
     except (StorageError, OSError):
         raise OpportunityReadError("Opportunities are unavailable or invalid") from None
