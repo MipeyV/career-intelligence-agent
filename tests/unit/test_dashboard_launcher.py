@@ -15,6 +15,7 @@ def test_launcher_freezes_loopback_and_privacy_options(config_files, monkeypatch
     monkeypatch.setattr(launcher.importlib.util, "find_spec", lambda name: object())
     monkeypatch.setenv("STREAMLIT_SERVER_ADDRESS", "0.0.0.0")
     monkeypatch.setenv("STREAMLIT_BROWSER_GATHER_USAGE_STATS", "true")
+    monkeypatch.setenv("CAREER_DASHBOARD_EDIT_PROFILE", "1")
     captured = []
     monkeypatch.setattr(
         launcher.subprocess,
@@ -30,6 +31,21 @@ def test_launcher_freezes_loopback_and_privacy_options(config_files, monkeypatch
     assert "--client.showErrorDetails=none" in command
     assert "--client.showErrorLinks=false" in command
     assert kwargs["env"]["CAREER_DASHBOARD_CONFIG"] == str(config_files[0].resolve())
+    assert kwargs["env"]["CAREER_DASHBOARD_EDIT_PROFILE"] == "0"
+
+
+def test_workspace_initialization_does_not_require_optional_ui(config_files, tmp_path, monkeypatch):
+    monkeypatch.setattr(launcher.importlib.util, "find_spec", lambda name: None)
+    destination = tmp_path / "launch.local"
+    assert (
+        launcher.main(["--config", str(config_files[0]), "--init-workspace", str(destination)]) == 0
+    )
+    assert (destination / "profile.local.yml").is_file()
+
+
+def test_edit_launch_requires_private_profile(config_files, capsys):
+    assert launcher.main(["--config", str(config_files[0]), "--edit-profile"]) == 2
+    assert "protected_profile" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("port", ["1", "65536", "bad"])

@@ -97,6 +97,10 @@ implemented facts and distinguishes source availability from candidate decisions
 
 ### P2 — Local profile and search editing
 
+Implemented on `feat/local-profile-editor`; see [the editor guide](PROFILE-EDITOR.md).
+The operator explicitly enables private file edits; all candidate facts/preferences
+use the existing model, preview/confirmation and conflict detection. No CV is imported.
+
 Add a workspace-bound application service for validated edits and an explicit
 preview/save flow. Preserve existing config/hash/date/unknown contracts and avoid
 partial multi-file saves. Profile changes make prior bound analyses stale; refresh
@@ -240,7 +244,8 @@ queue, autonomous-agent layer or infrastructure is introduced by this plan.
 - Shared-pilot authentication, ownership/storage model, deployment and operational
   costs; review these before opening access or introducing services.
 
-P1 implements the read-only local opportunities dashboard. The immediate next
-implementation is **P2**, validated local profile/search editing. P2–P7 and the
+P1 implements the read-only local opportunities dashboard; P2 adds validated local
+profile/search editing. The immediate next implementation is **P3**, bounded CV
+import with correction/confirmation. P3–P7 and the
 complete personal-release checks R1–R11 remain pending; a successful browser smoke
 does not establish personal trial completion or shared-user readiness.

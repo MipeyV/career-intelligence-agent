@@ -6,7 +6,10 @@ filtering, stored current-profile discovery decisions, conservative source
 presence, pagination, a selected detail, explicit official links and source-run
 freshness. All counts describe the complete selected query, not the visible page.
 Profile/CV editing, manual applications, collection buttons and AI assessments
-remain later [product milestones](PRODUCT-PLAN.md).
+were later product milestones at P1. P2 now provides opt-in
+[private profile/search editing](PROFILE-EDITOR.md), with preview/confirmation and
+a separate saved-profile refilter action. CV import, tracking, collection buttons
+and AI presentation remain later [product milestones](PRODUCT-PLAN.md).
 
 ## Install and launch
 
@@ -90,8 +93,9 @@ wall-clock latency guarantee. Over-budget or invalid reads fail with safe errors
 
 `workflows/opportunities.py` binds the operator-loaded profile/filter hash and
 validates explicit links. The optional `ui` adapter calls this service directly;
-it never runs/parses data CLI commands or imports model SDKs. UI session state
-stores only transient pagination/filter widgets. There is no global profile,
+it never runs/parses data CLI commands or imports model SDKs. Opportunity UI state
+stores transient pagination/filter widgets; P2 separately keeps private transient
+editor drafts until an explicit file save. There is no global profile,
 data cache, writer Store, migration, collection recovery, cache/ledger write,
 provider invocation or inferred score on page load or rerun.
 

@@ -43,13 +43,18 @@ def load_model[T: BaseModel](path: Path, model: type[T]) -> T:
         raise ConfigurationError(
             f"Cannot read {path}; check that the file exists and is readable"
         ) from None
+    return model_from_bytes(payload, model, label=str(path))
+
+
+def model_from_bytes[T: BaseModel](payload: bytes, model: type[T], *, label="configuration") -> T:
+    """Validate one immutable bounded read, using the same loader as file configuration."""
     if len(payload) > MAX_CONFIG_BYTES:
-        raise ConfigurationError(f"Configuration file exceeds the 1 MiB limit: {path}")
+        raise ConfigurationError(f"Configuration file exceeds the 1 MiB limit: {label}")
     try:
         data = yaml.load(payload.decode("utf-8-sig"), Loader=_SafeConfigLoader)
     except (yaml.YAMLError, UnicodeError, RecursionError):
         raise ConfigurationError(
-            f"Invalid YAML in {path}; use UTF-8, unique string keys, no aliases or custom tags"
+            f"Invalid YAML in {label}; use UTF-8, unique string keys, no aliases or custom tags"
         ) from None
     try:
         return model.model_validate(data)
@@ -63,4 +68,4 @@ def load_model[T: BaseModel](path: Path, model: type[T]) -> T:
             )
         else:
             details = "configuration nesting exceeds supported limits"
-        raise ConfigurationError(f"Invalid configuration in {path}: {details}") from None
+        raise ConfigurationError(f"Invalid configuration in {label}: {details}") from None
