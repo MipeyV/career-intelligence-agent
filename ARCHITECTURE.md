@@ -1,5 +1,13 @@
 # Architecture proposal
 
+**Review status, 2026-12-01:** the implemented Python architecture below is retained.
+The requested career-workspace reorientation is described in
+[UX0](docs/PRODUCT-REORIENTATION.md) and
+[ADR 0001](docs/adr/0001-career-workspace-frontend.md), which is proposed, not accepted.
+No React/Next application, FastAPI adapter, LangGraph orchestration or new storage
+is implemented by that documentation. Approve architecture and review exact
+dependencies before adding them.
+
 Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–c are merged, including explicit compensation-goal comparison. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
 
 ## 1. Design and scope

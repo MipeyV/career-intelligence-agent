@@ -1,5 +1,14 @@
 # Product plan: January 2027 personal pilot
 
+## Reorientation review pending, 2026-12-01
+
+The user now requests [product/architecture review UX0](PRODUCT-REORIENTATION.md)
+before implementation. Its proposed UX0–UX6 sequence and
+[frontend ADR](adr/0001-career-workspace-frontend.md) are awaiting approval. This
+document remains the earlier approved sequence and release checklist; the review
+does not silently waive R1–R11, authorize a new stack or activate inference.
+The previous automatic next step P3 is paused at this review gate.
+
 ## Decision and delivery target
 
 On 2026-11-30 the user approved reordering development around a complete personal
@@ -254,7 +263,8 @@ queue, autonomous-agent layer or infrastructure is introduced by this plan.
   costs; review these before opening access or introducing services.
 
 P1 implements the read-only local opportunities dashboard; P2 adds validated local
-profile/search editing. The immediate next implementation is **P3**, bounded CV
-import with correction/confirmation. P3–P7 and the
+profile/search editing. Before reorientation, the next implementation was **P3**,
+bounded CV import with correction/confirmation. The immediate action is now the
+architecture/sequencing decision above. P3–P7 and the
 complete personal-release checks R1–R11 remain pending; a successful browser smoke
 does not establish personal trial completion or shared-user readiness.
