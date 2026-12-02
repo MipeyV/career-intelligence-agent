@@ -2,6 +2,36 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const token = "synthetic-browser-tests-only-000000000000000";
+test("explains a missing catalog and keeps profile navigation available", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/opportunities?*", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ code: "catalog_missing" }),
+    }),
+  );
+  await page.goto("/opportunities");
+  await expect(
+    page.getByRole("heading", { name: "Aucun catalogue dans cet espace" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Les données de cet espace ne sont pas accessibles pour le moment.",
+      { exact: false },
+    ),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Réessayer", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "Consulter le profil", exact: true })
+    .click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Vos préférences, lisiblement.",
+  );
+});
 test.beforeEach(async ({ page }) => {
   await page.goto(`/#session=${token}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(

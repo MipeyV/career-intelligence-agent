@@ -77,7 +77,7 @@ export type PreferencesView = {
 };
 
 export type SafeError = {
-  "code": "access_denied" | "invalid_request" | "not_found" | "unavailable";
+  "code": "access_denied" | "invalid_request" | "not_found" | "unavailable" | "catalog_missing";
 };
 
 export type SessionReady = {

@@ -21,7 +21,11 @@ it("clears old private presentation when a new route scope loses its session", a
   rerender({ scope: "/profile" });
   expect(result.current).toEqual({ kind: "loading" });
   await act(async () => rejectNext(new ReadError(401)));
-  expect(result.current).toEqual({ kind: "error", status: 401 });
+  expect(result.current).toEqual({
+    kind: "error",
+    status: 401,
+    code: "unavailable",
+  });
 });
 
 it("ignores a late response from an old query even if the transport ignores cancellation", async () => {

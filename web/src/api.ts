@@ -3,14 +3,38 @@ import type {
   Capabilities,
   OpportunitiesView,
   SessionReady,
+  SafeError,
 } from "./contracts";
 
 let contextId = "";
 
 export class ReadError extends Error {
-  constructor(public readonly status: number) {
+  constructor(
+    public readonly status: number,
+    public readonly code: SafeError["code"] = "unavailable",
+  ) {
     super("Lecture indisponible");
   }
+}
+
+async function failure(response: Response): Promise<ReadError> {
+  let code: SafeError["code"] = "unavailable";
+  try {
+    const body: unknown = await response.json();
+    const value =
+      body && typeof body === "object" && "code" in body ? body.code : null;
+    if (
+      value === "access_denied" ||
+      value === "invalid_request" ||
+      value === "not_found" ||
+      value === "unavailable" ||
+      value === "catalog_missing"
+    )
+      code = value;
+  } catch {
+    /* Invalid error payloads never become user-visible provider/server text. */
+  }
+  return new ReadError(response.status, code);
 }
 
 export async function connectSession() {
@@ -48,7 +72,7 @@ export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
     cache: "no-store",
     redirect: "error",
   });
-  if (!response.ok) throw new ReadError(response.status);
+  if (!response.ok) throw await failure(response);
   return response.json() as Promise<T>;
 }
 

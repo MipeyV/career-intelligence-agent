@@ -10,6 +10,7 @@ import {
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { readCapabilities } from "./api";
+import type { SafeError } from "./contracts";
 import { useRead } from "./use-read";
 import { Icon, type IconName } from "./Icon";
 import { Overview, Profile, Settings, Unavailable } from "./WorkspacePages";
@@ -156,23 +157,41 @@ function ThemeMenu() {
   );
 }
 
-export function ReadProblem({ status }: { status: number }) {
+export function ReadProblem({
+  status,
+  code,
+}: {
+  status: number;
+  code?: SafeError["code"];
+}) {
+  const accessDenied = status === 401 || status === 403;
+  const missing = !accessDenied && code === "catalog_missing";
   return (
     <section className="empty-state" role="status">
       <Icon name="jobs" />
       <h2>
-        {status === 401 || status === 403
+        {accessDenied
           ? "Ouvrir votre session locale"
-          : "Lecture momentanément indisponible"}
+          : missing
+            ? "Aucun catalogue dans cet espace"
+            : "Lecture momentanément indisponible"}
       </h2>
       <p>
-        {status === 401 || status === 403
+        {accessDenied
           ? "Ouvrez le lien complet affiché au lancement de cet espace. Une session ancienne peut avoir expiré."
-          : "Les données de cet espace ne sont pas accessibles pour le moment. Vous pouvez réessayer la lecture."}
+          : missing
+            ? "Cette configuration ne pointe pas vers une base d’offres existante. Relancez l’application avec la configuration de l’espace contenant vos offres. Le profil reste consultable."
+            : "Les données de cet espace ne sont pas accessibles pour le moment. Vous pouvez réessayer la lecture."}
       </p>
-      <button className="button secondary" onClick={() => location.reload()}>
-        Réessayer
-      </button>
+      {missing ? (
+        <Link className="button secondary" to="/profile">
+          Consulter le profil
+        </Link>
+      ) : (
+        <button className="button secondary" onClick={() => location.reload()}>
+          Réessayer
+        </button>
+      )}
     </section>
   );
 }
@@ -251,7 +270,10 @@ function Layout() {
           {capabilities.kind === "ready" ? (
             <Outlet context={capabilities.data} />
           ) : capabilities.kind === "error" ? (
-            <ReadProblem status={capabilities.status} />
+            <ReadProblem
+              status={capabilities.status}
+              code={capabilities.code}
+            />
           ) : (
             <Loading />
           )}

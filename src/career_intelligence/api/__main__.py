@@ -7,6 +7,7 @@ import secrets
 import sys
 from pathlib import Path
 
+from career_intelligence.api.catalog import catalog_missing
 from career_intelligence.config import load_configuration
 from career_intelligence.shared.validation import ConfigurationError
 
@@ -26,13 +27,20 @@ def main(argv=None):
         return 2
     try:
         configuration = args.config.resolve()
-        load_configuration(configuration)
+        loaded = load_configuration(configuration)
         assets = args.assets.resolve()
         if not (assets / "index.html").is_file() or not (assets / "assets").is_dir():
             raise ValueError
     except (ConfigurationError, OSError, ValueError):
         print("Workspace configuration or frontend build is unavailable", file=sys.stderr)
         return 2
+    if catalog_missing(loaded.settings.database_path):
+        print(
+            "No offers catalog exists for this configuration. Choose --config with the "
+            "settings.local.yml of your existing workspace. The profile remains readable; "
+            "no database was created.",
+            file=sys.stderr,
+        )
     os.environ["OTEL_SDK_DISABLED"] = "true"
     os.environ["OTEL_TRACES_EXPORTER"] = "none"
     os.environ["OTEL_METRICS_EXPORTER"] = "none"

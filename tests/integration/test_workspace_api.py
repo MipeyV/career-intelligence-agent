@@ -197,10 +197,37 @@ def test_missing_storage_and_runtime_errors_never_create_or_echo(browser, tmp_pa
     )
     login(client)
     result = client.get("/api/v1/opportunities")
-    assert result.status_code == 503 and result.json() == {"code": "unavailable"}
+    assert result.status_code == 503 and result.json() == {"code": "catalog_missing"}
     assert not path.exists()
+    assert client.get("/api/v1/capabilities").status_code == 200
     assert "no-store" in result.headers["cache-control"]
     assert "frame-ancestors 'none'" in result.headers["content-security-policy"]
+
+
+def test_corrupt_storage_is_not_mislabeled_as_missing_and_never_repaired(browser, tmp_path):
+    _, loaded, _ = browser
+    path = tmp_path / "private-corrupt.sqlite3"
+    original = b"PRIVATE_INVALID_DATABASE_CONTENT"
+    path.write_bytes(original)
+    loaded = replace(loaded, settings=loaded.settings.model_copy(update={"database_path": path}))
+    client = TestClient(
+        create_app(lambda: loaded, session_token=TOKEN), base_url=ORIGIN, client=("127.0.0.1", 1)
+    )
+    login(client)
+    result = client.get("/api/v1/opportunities")
+    assert result.status_code == 503 and result.json() == {"code": "unavailable"}
+    assert path.read_bytes() == original
+
+
+def test_permission_failure_is_not_reported_as_proven_absence():
+    from types import SimpleNamespace
+
+    from career_intelligence.api.catalog import catalog_missing
+
+    def denied():
+        raise PermissionError("PRIVATE_PATH")
+
+    assert catalog_missing(SimpleNamespace(stat=denied)) is False
 
 
 def test_profile_changes_are_read_fresh_and_never_promote_stale_decisions(browser):

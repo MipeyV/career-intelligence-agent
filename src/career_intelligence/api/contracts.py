@@ -21,7 +21,7 @@ class BrowserQuery(BaseModel):
 
 
 class SafeError(StructuredModel):
-    code: Literal["access_denied", "invalid_request", "not_found", "unavailable"]
+    code: Literal["access_denied", "invalid_request", "not_found", "unavailable", "catalog_missing"]
 
 
 class SessionReady(StructuredModel):
