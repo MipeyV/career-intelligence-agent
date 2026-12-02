@@ -262,6 +262,7 @@ test("confirms corrected search criteria before a separate refresh of real fixtu
       await page.screenshot({
         path: testInfo.outputPath(`copilot-${theme}.png`),
         fullPage: true,
+        animations: "disabled",
       });
       const audit = await new AxeBuilder({ page }).analyze();
       expect(
