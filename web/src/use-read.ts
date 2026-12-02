@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { ReadError } from "./api";
+import type { SafeError } from "./contracts";
 
 export type ReadState<T> =
   | { kind: "loading" }
   | { kind: "ready"; data: T }
-  | { kind: "error"; status: number };
+  | { kind: "error"; status: number; code: SafeError["code"] };
 
 export function useRead<T>(
   load: (signal: AbortSignal) => Promise<T>,
@@ -34,6 +35,7 @@ export function useRead<T>(
             value: {
               kind: "error",
               status: error instanceof ReadError ? error.status : 503,
+              code: error instanceof ReadError ? error.code : "unavailable",
             },
           });
         }

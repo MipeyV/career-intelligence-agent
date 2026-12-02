@@ -53,7 +53,6 @@ uv run --locked --offline --extra api python scripts/install_web_toolchain.py
 $env:PATH = (Join-Path $PWD '.tools.local/node-v24.23.0-win-x64') + ';' + $env:PATH
 npm.cmd ci --prefix web --ignore-scripts
 npm.cmd run build --prefix web
-uv run --locked --offline --extra api python -m career_intelligence.api --config conf/settings.yml --assets web/dist
 ```
 
 L'installateur refuse de remplacer un runtime portable déjà présent : dans ce cas,
@@ -61,11 +60,27 @@ passer directement à la configuration de `PATH`. Il vérifie l'archive officiel
 contre le SHA-256 revu avant extraction. Sur Linux x64, le même script installe
 Node sous `.tools.local/node-v24.23.0-linux-x64/bin` ; utiliser `npm`.
 
-Pour vos données, fournir au lanceur le fichier de configuration privé de votre
-espace, à la place de `conf/settings.yml`. Ce choix se fait côté opérateur ; aucun
-chemin ne peut être choisi depuis le navigateur. Les exemples du dépôt ne sont
-pas présentés comme votre profil personnel. Une base absente ou indisponible
-produit un état d'erreur sûr ; le lanceur ne la crée ni ne la répare.
+Choisir ensuite **la configuration de votre espace existant**, celle qui pointe
+vers vos offres et votre profil. Le fichier `conf/settings.yml` est un exemple :
+il ne sélectionne pas automatiquement les données d'un espace privé et sa base
+peut ne pas exister. Copier cette configuration d'exemple dans la commande de
+lancement était la cause du message générique « données non accessibles ».
+
+Sur les installations où les espaces sont sous `data/workspaces`, leurs fichiers
+de configuration peuvent être listés depuis PowerShell :
+
+```powershell
+Get-ChildItem data/workspaces -Filter settings.local.yml -Recurse | Select-Object -ExpandProperty FullName
+$workspaceConfig = Read-Host 'Chemin du settings.local.yml de votre espace existant'
+uv run --locked --offline --extra api python -m career_intelligence.api --config "$workspaceConfig" --assets web/dist
+```
+
+Ce choix reste explicite côté opérateur ; aucun chemin ne peut être choisi depuis
+le navigateur. Le lanceur signale un catalogue absent sans créer de base ni
+chercher un autre espace. Le navigateur affiche alors « Aucun catalogue dans cet
+espace », et conserve l'accès au profil. Une base illisible, corrompue ou de schéma
+non supporté reste une erreur de lecture ; elle n'est pas assimilée à une absence.
+Ni copie de base, migration, récupération ou changement de profil n'est effectué.
 
 Ouvrir **le lien complet affiché au lancement**, incluant `#session=…`. Le
 navigateur retire immédiatement le fragment, établit explicitement sa session
@@ -106,6 +121,9 @@ service, sans ajouter un état métier. Les autres paramètres viennent du modè
 réponse limitée à 2 Mio. Les limites SQL/source existantes restent appliquées.
 Les erreurs exposent seulement des codes fixes. Documentation interactive et
 schéma OpenAPI ne sont pas servis au navigateur.
+`catalog_missing` est réservé à une absence constatée après un échec du service
+de lecture. Une erreur de permission n'établit pas cette absence. Aucun chemin,
+record, texte d'exception ou contenu serveur non reconnu n'est ajouté au message.
 
 Les DTO ont une liste explicite de champs. Les enregistrements bruts, HTML brut,
 configuration, chemins et exceptions ne sortent pas de l'adaptateur. La
@@ -177,3 +195,23 @@ hors ligne. Les tests navigateur lancent uniquement
 et ne charge jamais la configuration de l'opérateur. Aucun service privé, modèle
 ou source réelle n'est appelé. Le pilote personnel complet et la validation
 manuelle par l'utilisateur restent à réaliser.
+
+## Correction du catalogue absent — 2026-12-02
+
+Le lancement avec la configuration d'exemple et sans sa base reproduisait le
+message générique « données non accessibles ». Le code fixe `catalog_missing`,
+le diagnostic du lanceur et le choix explicite de configuration documenté plus
+haut couvrent désormais ce cas, sans initialisation ou sélection automatique.
+Une base corrompue et une erreur de permission restent distinctes de l'absence.
+
+Vérifications Windows : Ruff, types générés, build/format/lint frontend,
+12 tests Vitest, 12 parcours Playwright sur les trois largeurs, 1 495 tests Python
+avec API (sept modules optionnels ignorés), et 1 470 tests en environnement de base
+séparé (huit modules ignorés). Les roues de base et API sont validées hors dépôt.
+L'évaluation synthétique et les tests de sauvegarde/restauration passent ; la revue
+humaine de ces annotations reste en attente.
+
+La lecture HTTP loopback d'un catalogue existant a également été vérifiée :
+630 offres au total et 496 dans la vue d'exploration, sans modification des octets
+de la base, du profil ou de la watchlist. Ces compteurs ne sont pas des labels de
+pertinence humaine. Aucun appel de source externe ni inférence n'a été exécuté.

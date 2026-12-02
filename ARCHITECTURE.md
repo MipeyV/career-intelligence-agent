@@ -90,6 +90,7 @@ src/career_intelligence/
         __main__.py           # explicit operator config/build; loopback, no access logs/proxy trust
         app.py                # local session boundary and read-only HTTP/static projections
         contracts.py          # explicit browser DTOs, never config/raw records/private paths
+        catalog.py            # absence-only stat probe; no creation or fallback workspace
     ui/
         __init__.py           # passive optional adapter package
         __main__.py           # guarded loopback server launch; no data CLI subprocess

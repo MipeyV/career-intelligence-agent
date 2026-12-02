@@ -392,7 +392,7 @@ export function Opportunities() {
           </div>
         </>
       ) : result.kind === "error" ? (
-        <ReadProblem status={result.status} />
+        <ReadProblem status={result.status} code={result.code} />
       ) : (
         <Loading />
       )}

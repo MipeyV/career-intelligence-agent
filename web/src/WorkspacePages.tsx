@@ -78,7 +78,7 @@ export function Overview() {
           </Link>
         </div>
       ) : result.kind === "error" ? (
-        <ReadProblem status={result.status} />
+        <ReadProblem status={result.status} code={result.code} />
       ) : (
         <Loading />
       )}
@@ -289,7 +289,7 @@ export function Settings() {
             </p>
           </>
         ) : observations.kind === "error" ? (
-          <ReadProblem status={observations.status} />
+          <ReadProblem status={observations.status} code={observations.code} />
         ) : (
           <Loading />
         )}

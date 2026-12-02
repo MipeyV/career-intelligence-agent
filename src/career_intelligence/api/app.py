@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 
+from career_intelligence.api.catalog import catalog_missing
 from career_intelligence.api.contracts import (
     BrowserQuery,
     Capabilities,
@@ -26,7 +27,7 @@ from career_intelligence.api.contracts import (
     SourceView,
 )
 from career_intelligence.config import LoadedConfiguration
-from career_intelligence.shared.opportunities import OpportunityQuery
+from career_intelligence.shared.opportunities import OpportunityQuery, OpportunityReadError
 from career_intelligence.workflows.opportunities import opportunities
 
 COOKIE = "career_session"
@@ -193,9 +194,18 @@ def create_app(
         selected = query.model_dump()
         if selected["decision"] == "all":
             selected["decision"] = None
-        page = opportunities(
-            load(), OpportunityQuery(**selected, search_mode="words", order="discovery")
-        )
+        loaded = load()
+        try:
+            page = opportunities(
+                loaded, OpportunityQuery(**selected, search_mode="words", order="discovery")
+            )
+        except OpportunityReadError:
+            code = (
+                "catalog_missing"
+                if catalog_missing(loaded.settings.database_path)
+                else "unavailable"
+            )
+            return failure(code, 503)
         return OpportunitiesView(
             total=page.total,
             page=page.page,
