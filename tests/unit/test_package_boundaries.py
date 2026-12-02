@@ -15,7 +15,7 @@ BOUNDARIES = {
     "persistence": ("persistence", "collection.models", "analysis.filtering", "config", "shared"),
     "workflows": ("analysis", "config", "providers", "persistence", "shared"),
     "ui": ("ui", "config", "shared", "workflows.opportunities", "workflows.profile"),
-    "api": ("api", "config", "shared", "workflows.opportunities"),
+    "api": ("api", "config", "shared", "workflows.opportunities", "workflows.profile"),
 }
 PROPOSALS = "analysis.matching.proposals"
 OPTIONAL_SDKS = ("langchain_core", "langchain_ollama", "langsmith", "ollama")

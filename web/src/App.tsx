@@ -15,6 +15,7 @@ import { useRead } from "./use-read";
 import { Icon, type IconName } from "./Icon";
 import { Overview, Profile, Settings, Unavailable } from "./WorkspacePages";
 import { Opportunities } from "./Opportunities";
+import { Copilot } from "./Copilot";
 
 const navigation: { path: string; label: string; icon: IconName }[] = [
   { path: "/", label: "Vue d’ensemble", icon: "overview" },
@@ -254,7 +255,11 @@ function Layout() {
             <strong>{current?.label ?? "Page indisponible"}</strong>
           </div>
           <div className="topbar-actions">
-            <span className="read-only">Lecture seule</span>
+            <span className="read-only">
+              {capabilities.kind === "ready" && capabilities.data.search_editing
+                ? "Critères modifiables"
+                : "Lecture seule"}
+            </span>
             <ThemeMenu />
             <Link
               className="copilot-link"
@@ -301,7 +306,7 @@ export const routes = [
     errorElement: <ReadProblem status={503} />,
     children: [
       { path: "/", element: <Overview /> },
-      { path: "/copilot", element: <Unavailable kind="copilot" /> },
+      { path: "/copilot", element: <Copilot /> },
       { path: "/opportunities", element: <Opportunities /> },
       { path: "/applications", element: <Unavailable kind="applications" /> },
       { path: "/roadmap", element: <Unavailable kind="roadmap" /> },

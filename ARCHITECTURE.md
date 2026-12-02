@@ -8,6 +8,15 @@ criteria. The user approved [G1 dependencies](docs/UX1-DEPENDENCIES.md) on 2026-
 The [first read-only workspace](docs/CAREER-WORKSPACE.md) now adds `web/` and an
 optional `api/` presentation adapter. Domain, storage and provider contracts remain.
 
+The user approved [UX2a](docs/SEARCH-COPILOT.md) on 2026-12-02. The API now has
+opt-in commands over `workflows.profile`: bounded ephemeral search drafts, complete
+profile validation, immutable server previews, explicit confirmation and a separate
+refilter. Only the three search preference groups can change; no durable dialogue,
+onboarding, new schema, provider or dependency is added. Reads remain free of effects.
+This introduces a writable HTTP boundary, with exact Origin checks, bounded actual
+body reads, revision/context binding and consumed uncertain outcomes; it retains
+the existing P2 file locking and atomic replacement service.
+
 Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–c are merged, including explicit compensation-goal comparison. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
 
 ## 1. Design and scope
@@ -88,7 +97,8 @@ src/career_intelligence/
     api/
         __init__.py           # passive optional adapter
         __main__.py           # explicit operator config/build; loopback, no access logs/proxy trust
-        app.py                # local session boundary and read-only HTTP/static projections
+        app.py                # local session/body boundary, HTTP/static projections
+        search.py             # opt-in ephemeral criteria/preview/confirm/separate-refilter commands
         contracts.py          # explicit browser DTOs, never config/raw records/private paths
         catalog.py            # absence-only stat probe; no creation or fallback workspace
     ui/

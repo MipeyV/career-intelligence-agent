@@ -1,6 +1,7 @@
 # Career Workspace frontend
 
-React/TypeScript presentation for the [local read-only UX1 slice](../docs/CAREER-WORKSPACE.md).
+React/TypeScript presentation for [UX1](../docs/CAREER-WORKSPACE.md) and the
+[opt-in UX2a search Copilot](../docs/SEARCH-COPILOT.md).
 Domain decisions remain in Python. Use the reviewed Node/npm versions from
 `package.json`; install with `npm ci --ignore-scripts`, retaining strict engines
 and peers. Dependency upgrades require the recorded review workflow.

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { read } from "./api";
+import { command, read } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -37,4 +37,22 @@ it("reduces unknown error codes and malformed payloads to a safe unavailable rea
       message: "Lecture indisponible",
     });
   }
+});
+
+it("never retries a command after an unknown network outcome", async () => {
+  const fetch = vi.fn().mockRejectedValue(new TypeError("network unavailable"));
+  vi.stubGlobal("fetch", fetch);
+  await expect(
+    command("/api/v1/search/drafts", { message: "Engineer" }),
+  ).rejects.toThrow();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/v1/search/drafts",
+    expect.objectContaining({
+      method: "POST",
+      cache: "no-store",
+      redirect: "error",
+      credentials: "same-origin",
+    }),
+  );
 });

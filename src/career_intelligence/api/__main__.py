@@ -1,4 +1,4 @@
-"""Launch the optional read-only workspace on loopback with explicit operator context."""
+"""Launch the optional workspace on loopback with explicit operator context."""
 
 import argparse
 import importlib.util
@@ -10,15 +10,21 @@ from pathlib import Path
 from career_intelligence.api.catalog import catalog_missing
 from career_intelligence.config import load_configuration
 from career_intelligence.shared.validation import ConfigurationError
+from career_intelligence.workflows.profile import ProfileEditError, editable, read_snapshot
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Local read-only Career Workspace")
+    parser = argparse.ArgumentParser(description="Local Career Workspace (read-only by default)")
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument(
         "--assets", required=True, type=Path, help="Trusted frontend build directory"
     )
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument(
+        "--edit-profile",
+        action="store_true",
+        help="Enable explicit private search preview/save/refilter",
+    )
     args = parser.parse_args(argv)
     if not 1024 <= args.port <= 65535:
         parser.error("Port must be from 1024 to 65535")
@@ -41,6 +47,15 @@ def main(argv=None):
             "no database was created.",
             file=sys.stderr,
         )
+    if args.edit_profile:
+        try:
+            editable(read_snapshot(configuration), True)
+        except ProfileEditError:
+            print(
+                "Profile editing requires a supported private workspace configuration",
+                file=sys.stderr,
+            )
+            return 2
     os.environ["OTEL_SDK_DISABLED"] = "true"
     os.environ["OTEL_TRACES_EXPORTER"] = "none"
     os.environ["OTEL_METRICS_EXPORTER"] = "none"
@@ -56,6 +71,8 @@ def main(argv=None):
         session_token=token,
         port=args.port,
         assets=assets,
+        profile_config=configuration,
+        edit_profile=args.edit_profile,
     )
     print(f"Open locally: http://127.0.0.1:{args.port}/#session={token}", flush=True)
     uvicorn.run(

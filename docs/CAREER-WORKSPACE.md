@@ -1,9 +1,11 @@
-# Career Workspace — première tranche UX1
+# Career Workspace — UX1 et Copilote UX2a
 
 Le 2026-12-02, l'utilisateur a approuvé l'architecture G0 puis le
 [lot exact G1](UX1-DEPENDENCIES.md). Cette tranche ajoute une interface React en
 lecture seule, raccordée aux services Python existants par un adaptateur FastAPI
-optionnel. Elle conserve la CLI et Streamlit. Le parcours personnel complet et
+optionnel. Le [Copilote UX2a](SEARCH-COPILOT.md), ensuite approuvé le même jour,
+ajoute la modification explicite des trois groupes de critères par les services P2
+existants, avec `--edit-profile`. Elle conserve la CLI et Streamlit. Le parcours personnel complet et
 les critères de sortie R1–R11 ne sont pas déclarés terminés.
 
 ## Ce qui fonctionne
@@ -14,7 +16,7 @@ les critères de sortie R1–R11 ne sont pas déclarés terminés.
 | Opportunités | Recherche lexicale en mots libres/accent-insensibles dans titre/entreprise/lieu, entreprise exacte, vues distinctes, présence, pagination, sélection et détail source |
 | Mon profil | Lecture des rôles, lieux, niveaux et disponibilité déclarés ; précision des dates conservée |
 | Paramètres & sources | Mode effectif, connecteurs disponibles, activation et comptes rendus de collecte distincts |
-| Career Copilot | État indisponible explicite ; la conversation lexicale reste dans Streamlit |
+| Career Copilot | Conversation lexicale temporaire, critères corrigibles, aperçu/confirmation et refiltrage séparé ; modification explicitement activée au lancement |
 | Candidatures | État indisponible explicite, sans faux Kanban ou saisie qui prétend enregistrer |
 | Roadmap | État indisponible explicite, sans progression ou tâches fictives |
 
@@ -22,14 +24,15 @@ Les thèmes clair/sombre/système, les icônes SVG détenues par le projet et la
 navigation responsive sont communs. Le thème est la seule préférence conservée
 dans `localStorage` ; profil, conversation, résultats et capacité de session n'y
 sont pas enregistrés. L'état d'onboarding est `unknown`, sans déduction de fin de
-parcours. Les prochaines écritures nécessitent UX2 et son contrat de données G2.
+parcours. UX2a utilise uniquement le contrat de sauvegarde P2 existant ; les nouvelles
+données durables d'onboarding, conversations, candidatures et roadmap restent derrière G2.
 
 La découverte ouvre par défaut l'union `keep + review`. Les vues correspondance,
 incertaine, écartée, filtrage périmé et toutes restent distinctes. Les compteurs
 de périmètre précèdent la sélection de décision, après recherche/entreprise/présence,
 dans le même snapshot que liste/détail. Un périmètre vide propose les autres vues,
 sans convertir une offre périmée ou inconnue en correspondance. Le refiltrage reste
-une action explicite du profil sauvegardé dans l'interface précédente ou la CLI.
+une action explicite du profil sauvegardé dans le Copilote, Streamlit ou la CLI.
 Le mot « correspondance » désigne les critères de découverte, pas l'éligibilité ni
 une probabilité d'embauche.
 
@@ -89,6 +92,11 @@ capacité. Ne pas traiter un simple `/` ouvert sans session comme une lecture
 autorisée de données privées. `--port 8870` permet de choisir un autre port local.
 Arrêter le serveur avec Ctrl+C.
 
+Ajouter `--edit-profile` active le [parcours de recherche UX2a](SEARCH-COPILOT.md)
+pour un profil privé P2 supporté. Sans ce drapeau, le serveur reste en lecture seule.
+La conversation n'enregistre rien sans aperçu et confirmation ; le refiltrage
+reste une deuxième action, sans collecte ni inférence.
+
 ## Frontière HTTP et stockage
 
 L'application est servie sur une même origine `http://127.0.0.1:<port>` : assets
@@ -110,8 +118,13 @@ L'hébergement partagé reste derrière G6.
 | --- | --- |
 | `POST /api/v1/session` | Établit uniquement la session navigateur, corps vide, jeton/origine requis ; aucune écriture métier |
 | `GET /api/v1/session` | Restitue le binding opaque non secret au rechargement, uniquement avec le cookie valide ; jamais le jeton ni un fait candidat |
-| `GET /api/v1/capabilities` | Mode lecture seule, onboarding inconnu, préférences minimales et sources configurées ; pas de profil complet, secret, token de board ou chemin |
+| `GET /api/v1/capabilities` | Mode effectif et `search_editing`, onboarding inconnu, préférences minimales et sources configurées ; pas de profil complet, secret, token de board ou chemin |
 | `GET /api/v1/opportunities` | Query bornée, ordre discovery/mode words explicitement sélectionnés dans l'adaptateur ; compteurs/liste/sélection/santé provenant du service existant |
+
+Les routes optionnelles `search/drafts` et leurs commandes sont détaillées dans
+[UX2a](SEARCH-COPILOT.md#frontière-des-commandes). Leur création exige une action
+POST explicite, l'origine exacte et un corps JSON borné ; les visites et GET ne
+créent jamais de brouillon et n'écrivent aucun état métier.
 
 Les paramètres HTTP n'incluent ni chemin, espace, endpoint modèle ni URL à
 récupérer. `decision=all` est traduit en absence de sélection de décision du
