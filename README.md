@@ -4,6 +4,14 @@ A personal job monitoring and career recommendation system, designed to grow int
 
 ## Current status
 
+**2026-12-01 product reorientation:** the user requested a product/architecture
+review before further implementation. The [UX0 review](docs/PRODUCT-REORIENTATION.md)
+and [proposed frontend ADR](docs/adr/0001-career-workspace-frontend.md) inventory the
+existing system and compare a dedicated frontend with Streamlit. Architecture and
+new significant dependencies await explicit approval; this review changes no
+application behavior. The earlier product milestones below remain the delivered
+baseline and release obligations, not permission to start a migration.
+
 **Product direction approved on 2026-11-30:** deliver a complete local browser
 journey for personal job searching from January 2027, then prepare a pilot for
 other users after authenticated data isolation is designed and tested. Profile/CV
@@ -14,7 +22,8 @@ validated private profile/search forms with preview and explicit save**. CV impo
 and application tracking remain planned. See the
 [dashboard guide](docs/DASHBOARD.md) and [product delivery plan](docs/PRODUCT-PLAN.md)
 for the implemented slice and release criteria. [Profile editing](docs/PROFILE-EDITOR.md)
-is opt-in through the local launcher; CV import is the next product milestone.
+is opt-in through the local launcher; CV import was next in the earlier sequence
+and now awaits the reorientation decision.
 P1b now restores supported source headings/lists/bold without changing offer text
 and adds free-order, accent-insensitive word search alongside legacy phrase search.
 This remains lexical search, with no semantic model or automatic synonym expansion.

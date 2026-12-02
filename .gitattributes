@@ -1,1 +1,2 @@
 evaluation/*.json text eol=lf
+docs/design/career-workspace-sample.html -text
