@@ -1,7 +1,9 @@
 # Artefacts de revue G1 — UX1
 
 Ces fichiers documentent le [lot proposé](../../UX1-DEPENDENCIES.md), préparé le
-2026-12-02 après l'accord architectural G0. **G1 n'est pas encore approuvé.**
+2026-12-02 après l'accord architectural G0. **G1 a ensuite été approuvé à cette date.**
+Ces fichiers conservent l'état historique de la revue, notamment les contrôles
+effectués avant installation. Voir le [guide d'intégration](../../CAREER-WORKSPACE.md).
 Les suffixes `candidate` évitent de créer un projet frontend/Python actif dans
 la documentation. Aucun paquet du nouveau lot n'est installé par ces fichiers.
 

@@ -1,9 +1,11 @@
 # UX1 — revue du lot exact G1
 
-Date : 2026-12-02. **Statut : candidat, approbation utilisateur en attente.**
+Date : 2026-12-02. **Lot G1 approuvé par l'utilisateur le 2026-12-02.**
 L'architecture, la séquence UX0–UX6 et UX1 ont été approuvés à cette date (G0 de
 [l'ADR 0001](adr/0001-career-workspace-frontend.md)). Cette revue prépare la porte
-G1 : les manifestes et verrous actifs du projet restent inchangés.
+G1. Les sections de résolution ci-dessous conservent l'état de la revue avant
+installation ; les candidats sont désormais promus vers les manifestes actifs.
+Les résultats d'intégration et le lancement sont dans le [guide UX1](CAREER-WORKSPACE.md).
 
 ## Lot proposé
 
@@ -256,6 +258,6 @@ critères de livraison P0–P7/R1–R11.
 Les [résultats structurés](dependencies/ux1/review-checks.json) distinguent ces
 vérifications des validations d'exécution futures.
 
-L'installation et les tests d'exécution des nouveaux paquets restent en attente
-de G1. Une résolution réussie et la CI du socle ne sont pas présentées comme des
-tests de la future interface/API.
+Ce bilan historique précède l'accord G1. Les vérifications d'exécution réalisées
+après cet accord sont consignées dans le [guide UX1](CAREER-WORKSPACE.md).
+Une résolution seule n'est pas présentée comme un test d'interface/API.

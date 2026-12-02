@@ -2,8 +2,9 @@
 
 Date : 2026-12-01. Mise à jour : 2026-12-02. Statut : **revue réalisée,
 architecture React/TypeScript + FastAPI, séquence UX0–UX6 et UX1 approuvés (G0)**.
-Le [lot exact de dépendances G1](UX1-DEPENDENCIES.md) attend encore son approbation
-avant installation. La demande utilisateur remplace les retouches
+Le [lot exact de dépendances G1](UX1-DEPENDENCIES.md) a ensuite été approuvé à cette
+date. La première [tranche de lecture UX1](CAREER-WORKSPACE.md) est implémentée ;
+l'acceptation du produit complet reste à établir. La demande utilisateur remplace les retouches
 successives de Streamlit par une revue produit préalable. Aucun framework, service,
 schéma de stockage ou comportement métier n'est introduit par ce dossier.
 
@@ -157,7 +158,8 @@ côte à côte avec Streamlit et ne remplace pas encore le parcours personnel co
 L'ADR recommande une SPA React/TypeScript avec API FastAPI, en conservant Streamlit.
 Ce choix, le périmètre UX1 et la séquence sont **approuvés le 2026-12-02**.
 Le [lot G1](UX1-DEPENDENCIES.md) présente les versions, licences, transitives,
-outils Node et verrous candidats ; son approbation précède toute installation.
+outils Node et verrous approuvés à cette date ; les ajouts significatifs ultérieurs
+conservent leurs propres revues.
 Les décisions sémantiques, de stockage du suivi, d'import PDF, de notifications et
 d'hébergement ont leurs propres portes, détaillées dans l'ADR.
 

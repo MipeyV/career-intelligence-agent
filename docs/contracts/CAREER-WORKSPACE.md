@@ -1,8 +1,12 @@
 # Contrats applicatifs à établir — proposition UX0
 
-Ce document est un plan de frontière, pas une API implémentée. Les routes et modèles
-ci-dessous sont proposés et devront être spécifiés/testés avant leur livraison.
-Il ne modifie aucun schéma, hash, budget ou service du dépôt.
+La [tranche UX1](../CAREER-WORKSPACE.md) implémente désormais les consultations
+`GET /api/v1/capabilities` et `GET /api/v1/opportunities`, plus l'établissement
+explicite de session locale `POST /api/v1/session`.
+`GET /api/v1/session` restitue son binding opaque sous cookie valide. Les DTO sont dans
+`api/contracts.py` et les types navigateur en sont générés. Les autres routes et
+modèles ci-dessous restent proposés. Aucun contrat d'écriture métier, schéma de
+stockage, hash ou budget existant n'est modifié.
 
 ## Réutilisation et API minimale
 

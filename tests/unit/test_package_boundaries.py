@@ -15,6 +15,7 @@ BOUNDARIES = {
     "persistence": ("persistence", "collection.models", "analysis.filtering", "config", "shared"),
     "workflows": ("analysis", "config", "providers", "persistence", "shared"),
     "ui": ("ui", "config", "shared", "workflows.opportunities", "workflows.profile"),
+    "api": ("api", "config", "shared", "workflows.opportunities"),
 }
 PROPOSALS = "analysis.matching.proposals"
 OPTIONAL_SDKS = ("langchain_core", "langchain_ollama", "langsmith", "ollama")
@@ -77,3 +78,13 @@ def test_optional_ui_framework_stays_inside_dashboard_adapter():
             for name in ("ui/dashboard.py", "ui/profile.py", "ui/assistant.py", "ui/icons.py")
         }:
             assert not any(within(dependency, "streamlit") for dependency in imports(path))
+
+
+def test_optional_http_frameworks_stay_inside_api_adapter():
+    for path in PACKAGE.rglob("*.py"):
+        if "api" not in path.relative_to(PACKAGE).parts:
+            assert not any(
+                within(dependency, framework)
+                for dependency in imports(path)
+                for framework in ("fastapi", "starlette", "uvicorn")
+            )

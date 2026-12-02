@@ -1,11 +1,13 @@
 # Product plan: January 2027 personal pilot
 
-## Reorientation approved, 2026-12-02; G1 pending
+## Reorientation and G1 approved, 2026-12-02
 
 The requested [product/architecture review UX0](PRODUCT-REORIENTATION.md) is complete.
 On 2026-12-02 the user approved its UX0–UX6 sequence, the
 [frontend ADR](adr/0001-career-workspace-frontend.md) and read-only UX1 slice (G0).
-The [exact dependency lot](UX1-DEPENDENCIES.md) awaits separate approval (G1).
+The [exact dependency lot](UX1-DEPENDENCIES.md) was separately approved (G1).
+The first [read-only UX1 workspace](CAREER-WORKSPACE.md) now implements the new
+shell and opportunity journey; full product acceptance and write flows remain planned.
 This document retains the earlier P0–P7 history and R1–R11 release checklist;
 architecture acceptance does not activate inference or approve new dependencies.
 P3 CV import is no longer automatic next work; its parser gate remains separate.
