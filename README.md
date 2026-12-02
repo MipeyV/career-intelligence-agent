@@ -11,8 +11,11 @@ slice in [ADR 0001](docs/adr/0001-career-workspace-frontend.md). The
 acceptance criteria. The user also approved the [exact dependency lot G1](docs/UX1-DEPENDENCIES.md)
 on 2026-12-02. The first [Career Workspace](docs/CAREER-WORKSPACE.md) now implements
 seven routes, local light/dark themes and read-only opportunities through an optional
-FastAPI adapter. The Copilot, application tracker and roadmap remain unavailable in
-this new interface; Streamlit retains the existing conversation/profile actions.
+FastAPI adapter. The user then approved [UX2a search Copilot](docs/SEARCH-COPILOT.md):
+conversation, corrected criteria, immutable preview, explicit save and separate
+refilter now use the existing P2 services when `--edit-profile` is enabled. This
+remains lexical, with temporary dialogue and no new storage or inference.
+Application tracking and roadmap remain unavailable; Streamlit is retained.
 Earlier release obligations remain.
 
 **Product direction approved on 2026-11-30:** deliver a complete local browser

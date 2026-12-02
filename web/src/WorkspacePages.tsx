@@ -89,7 +89,7 @@ export function Overview() {
             <h2>Votre cap actuel</h2>
           </div>
           <p className="muted">
-            Préférences déclarées, modifiables dans l’interface précédente.
+            Préférences déclarées de votre profil courant.
           </p>
           <div className="tags">
             {capabilities.preferences.target_roles.map((role) => (
@@ -137,7 +137,8 @@ export function Overview() {
 }
 
 export function Profile() {
-  const { preferences: prefs } = useOutletContext<Capabilities>();
+  const { preferences: prefs, search_editing } =
+    useOutletContext<Capabilities>();
   const rows = [
     { title: "Postes recherchés", values: prefs.target_roles },
     { title: "Lieux préférés", values: prefs.locations },
@@ -187,8 +188,18 @@ export function Profile() {
       <div className="notice">
         <Icon name="settings" />
         <p>
-          La modification avec aperçu et confirmation reste disponible dans
-          l’interface précédente. Cette nouvelle vue est en lecture seule.
+          {search_editing ? (
+            <>
+              Les rôles, lieux et niveaux souhaités sont modifiables avec aperçu
+              et confirmation dans le{" "}
+              <Link className="text-link" to="/copilot">
+                Copilote
+              </Link>
+              . Les autres faits du profil restent préservés.
+            </>
+          ) : (
+            "La modification des critères doit être activée au lancement de l’espace."
+          )}
         </p>
       </div>
     </div>
@@ -196,7 +207,7 @@ export function Profile() {
 }
 
 export function Settings() {
-  const { sources } = useOutletContext<Capabilities>();
+  const { sources, search_editing } = useOutletContext<Capabilities>();
   const observations = useRead(summary);
   return (
     <div className="page">
@@ -212,7 +223,11 @@ export function Settings() {
         </div>
         <div className="settings-facts">
           <div>
-            <strong>Lecture seule</strong>
+            <strong>
+              {search_editing
+                ? "Critères modifiables sur confirmation"
+                : "Lecture seule"}
+            </strong>
             <span>La navigation ne lance ni collecte ni analyse.</span>
           </div>
           <div>

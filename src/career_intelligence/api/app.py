@@ -1,5 +1,6 @@
-"""Thin local read-only API. No Store, model, collection or private path from the browser."""
+"""Local projections and opt-in search commands over existing workspace services."""
 
+import asyncio
 import hashlib
 import hmac
 import ipaddress
@@ -26,6 +27,7 @@ from career_intelligence.api.contracts import (
     SourceObservation,
     SourceView,
 )
+from career_intelligence.api.search import COMMAND, SearchSession, install_search_routes
 from career_intelligence.config import LoadedConfiguration
 from career_intelligence.shared.opportunities import OpportunityQuery, OpportunityReadError
 from career_intelligence.workflows.opportunities import opportunities
@@ -58,20 +60,38 @@ def create_app(
     session_token: str,
     port: int = 8765,
     assets: Path | None = None,
+    profile_config: Path | None = None,
+    edit_profile: bool = False,
 ) -> FastAPI:
     """The operator supplies configuration/assets; the token is fresh for each launch."""
-    if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", session_token) or not 1024 <= port <= 65535:
+    if (
+        not re.fullmatch(r"[A-Za-z0-9_-]{32,128}", session_token)
+        or not 1024 <= port <= 65535
+        or (edit_profile and profile_config is None)
+    ):
         raise ValueError("Invalid local launch context")
     origin = f"http://127.0.0.1:{port}"
     cookie_name = f"{COOKIE}_{port}"
     context_id = hashlib.sha256(session_token.encode()).hexdigest()
+    search_session = SearchSession(profile_config, enabled=edit_profile)
     app = FastAPI(
-        title="Career Workspace read-only API",
+        title="Career Workspace local API",
         version="1.0.0",
+        max_body_size=65536,
+        telemetry={
+            "tracing": False,
+            "metrics": False,
+            "logs": False,
+            "operation_spans": False,
+            "auto_configure": False,
+        },
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
-        responses={code: {"model": SafeError} for code in (400, 401, 403, 404, 405, 422, 503)},
+        responses={
+            code: {"model": SafeError}
+            for code in (400, 401, 403, 404, 405, 409, 410, 422, 429, 503)
+        },
     )
 
     @app.middleware("http")
@@ -96,11 +116,7 @@ def create_app(
             pairs = parse_qsl(query.decode("ascii", errors="replace"), keep_blank_values=True)
             if len(pairs) > 8 or len({key for key, _ in pairs}) != len(pairs):
                 return failure("invalid_request", 400)
-            if (
-                request.headers.get("content-length", "0") != "0"
-                or "transfer-encoding" in request.headers
-            ):
-                return failure("invalid_request", 400)
+            command = request.method == "POST" and COMMAND.fullmatch(request.url.path) is not None
             if request.url.path.startswith("/api/"):
                 bootstrap = request.url.path == "/api/v1/session" and request.method == "POST"
                 supplied = (
@@ -116,10 +132,36 @@ def create_app(
                     request.headers.get("x-career-context", "").encode(), context_id.encode()
                 ):
                     return failure("access_denied", 401)
-                if not bootstrap and request.method != "GET":
+                if command and origins != [origin]:
+                    return failure("access_denied", 403)
+                if not bootstrap and not command and request.method != "GET":
                     return failure("invalid_request", 405)
             elif request.method != "GET":
                 return failure("invalid_request", 405)
+            if command:
+                if not edit_profile:
+                    return failure("editing_disabled", 403)
+                length = request.headers.get("content-length", "")
+                if (
+                    not re.fullmatch(r"[0-9]{1,6}", length)
+                    or not 1 <= int(length) <= 65536
+                    or "transfer-encoding" in request.headers
+                    or request.headers.get("content-type", "").split(";", 1)[0]
+                    != "application/json"
+                ):
+                    return failure("invalid_request", 400)
+                try:
+                    async with asyncio.timeout(3):
+                        body = await request.body()
+                    if len(body) != int(length) or len(body) > 65536:
+                        return failure("invalid_request", 400)
+                except (TimeoutError, RuntimeError, HTTPException):
+                    return failure("invalid_request", 400)
+            elif (
+                request.headers.get("content-length", "0") != "0"
+                or "transfer-encoding" in request.headers
+            ):
+                return failure("invalid_request", 400)
             try:
                 response = await call_next(request)
                 chunks, size = [], 0
@@ -180,6 +222,8 @@ def create_app(
         if len(sources) > 200:
             return failure("unavailable", 503)
         return Capabilities(
+            mode="local_profile_editor" if edit_profile else "local_read_only",
+            search_editing=edit_profile,
             preferences=PreferencesView(
                 target_roles=tuple(prefs.target_roles),
                 locations=tuple(prefs.locations),
@@ -253,4 +297,5 @@ def create_app(
             return FileResponse(assets / "index.html")
         return failure("unavailable", 503)
 
+    install_search_routes(app, search_session)
     return app

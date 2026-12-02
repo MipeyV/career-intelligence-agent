@@ -152,6 +152,12 @@ profil partagé ou appel réel autorisé par cette ADR.
 | G5 | Sources réelles supplémentaires, notifications, services/canaux externes | Non : sélection et essais explicites |
 | G6 | Hébergement partagé, authentification, autorisation, isolation, coûts et exploitation | Non : hors périmètre du pilote local |
 
+Le 2026-12-02, l'utilisateur a ensuite approuvé la [parité UX2a](../SEARCH-COPILOT.md)
+des critères de recherche via les services P2 existants. Cette tranche ajoute les
+commandes HTTP bornées d'aperçu/confirmation et refiltrage séparé, sans nouveau
+stockage. G2 reste requis pour les nouvelles données durables, notamment
+onboarding, conversations, candidatures et roadmap ; il n'est pas déclaré acquis.
+
 Les versions exactes G1 sont approuvées. Leur revue inclut
 les commandes de résolution et le plan de vérification Windows/Linux,
 les nouveaux verrous, la stratégie de bundle/roue optionnelle et les dépendances

@@ -53,14 +53,18 @@ def main():
     }
     settings = {
         "schema_version": 1,
-        "profile_file": "profile.yml",
+        "profile_file": "profile.local.yml",
         "companies_file": "companies.yml",
         "database_path": "jobs.sqlite3",
         "filters": {"excluded_title_seniority": ["Senior"]},
     }
-    for name, value in [("profile", profile), ("companies", companies), ("settings", settings)]:
+    for name, value in [
+        ("profile.local", profile),
+        ("companies", companies),
+        ("settings.local", settings),
+    ]:
         (directory / f"{name}.yml").write_text(json.dumps(value), encoding="utf-8")
-    loaded = load_configuration(directory / "settings.yml")
+    loaded = load_configuration(directory / "settings.local.yml")
     moment = datetime(2026, 1, 1, tzinfo=UTC)
     markup = (
         "<h2>Votre mission</h2><p>Construire des outils de recherche.</p>"
@@ -107,10 +111,12 @@ def main():
     import uvicorn
 
     app = create_app(
-        lambda: load_configuration(directory / "settings.yml"),
+        lambda: load_configuration(directory / "settings.local.yml"),
         session_token=TOKEN,
         port=args.port,
         assets=root / "web/dist",
+        profile_config=directory / "settings.local.yml",
+        edit_profile=True,
     )
     uvicorn.run(
         app,

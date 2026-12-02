@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-## Current increment: UX1 read-only workspace
+## Current increment: UX2a search Copilot
 
 On 2026-12-01 the user requested a product/architecture review before further
 implementation, using the supplied HTML reference. [UX0](docs/PRODUCT-REORIENTATION.md)
@@ -9,8 +9,12 @@ milestone criteria; [ADR 0001](docs/adr/0001-career-workspace-frontend.md) compa
 the frontend options. On 2026-12-02 the user approved that architecture, sequence
 and the first read-only UX1 slice (G0). The [G1 dependency lot](docs/UX1-DEPENDENCIES.md)
 was approved on 2026-12-02. The first [read-only workspace](docs/CAREER-WORKSPACE.md)
-now implements navigation/themes and opportunity browsing; complete personal-product
-acceptance and UX2 write flows remain pending. The earlier P0–P7 record and R1–R11
+now implements navigation/themes and opportunity browsing. On 2026-12-02 the user
+approved [UX2a](docs/SEARCH-COPILOT.md), now adding lexical conversation, corrected
+criteria, immutable preview/confirmation and separate refilter through existing
+P2 services. Edition requires `--edit-profile`; dialogue stays transient. Durable
+onboarding/history, broader profile editing, CV import and personal-product
+acceptance remain pending. The earlier P0–P7 record and R1–R11
 obligations remain intact; P3 CV import follows its separate parser gate and the
 approved UX sequence. No new storage or inference is introduced by UX1.
 

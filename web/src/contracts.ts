@@ -11,7 +11,8 @@ export type BrowserQuery = {
 
 export type Capabilities = {
   "contract_version"?: 1;
-  "mode"?: "local_read_only";
+  "mode"?: "local_read_only" | "local_profile_editor";
+  "search_editing"?: boolean;
   "onboarding"?: "unknown";
   "preferences": PreferencesView;
   "sources": (SourceView)[];
@@ -77,7 +78,58 @@ export type PreferencesView = {
 };
 
 export type SafeError = {
-  "code": "access_denied" | "invalid_request" | "not_found" | "unavailable" | "catalog_missing";
+  "code": "access_denied" | "invalid_request" | "not_found" | "unavailable" | "catalog_missing" | "editing_disabled" | "profile_conflict" | "invalid_criteria" | "proposal_expired" | "action_uncertain" | "refilter_failed";
+};
+
+export type SearchConfirm = {
+  "revision": number;
+  "preview_id": string;
+  "confirmed": true;
+};
+
+export type SearchDraft = {
+  "draft_id": string;
+  "revision": number;
+  "values": SearchValues;
+  "current": SearchValues;
+  "vocabulary": SearchVocabulary;
+  "turns": number;
+  "status": "draft" | "proposed" | "blocked" | "unrecognized" | "preview" | "saved" | "refiltered" | "uncertain";
+  "preview_id": string | null;
+  "question": "role" | "location" | "level" | null;
+};
+
+export type SearchMessage = {
+  "revision": number;
+  "message": string;
+  "questions"?: boolean;
+};
+
+export type SearchPreviewRequest = {
+  "revision": number;
+  "values": SearchValues;
+};
+
+export type SearchRefilter = {
+  "revision": number;
+};
+
+export type SearchStart = {
+  "message"?: string;
+  "questions"?: boolean;
+  "replace_id"?: string | null;
+};
+
+export type SearchValues = {
+  "roles": (string)[];
+  "locations": (string)[];
+  "levels": (string)[];
+};
+
+export type SearchVocabulary = {
+  "roles": (string)[];
+  "locations": (string)[];
+  "levels": (string)[];
 };
 
 export type SessionReady = {

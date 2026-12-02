@@ -155,6 +155,12 @@ côte à côte avec Streamlit et ne remplace pas encore le parcours personnel co
 
 ## 7. Approbations et risques
 
+Le 2026-12-02, après UX1, l'utilisateur a approuvé la [tranche UX2a](SEARCH-COPILOT.md) :
+conversation lexicale temporaire, critères corrigibles, aperçu/confirmation P2 et
+refiltrage séparé. Elle ne modifie que les trois groupes de préférences existants,
+sans nouvel historique ou onboarding durable. Les autres tranches UX2 et G2–G6
+restent à réaliser ou à examiner séparément.
+
 L'ADR recommande une SPA React/TypeScript avec API FastAPI, en conservant Streamlit.
 Ce choix, le périmètre UX1 et la séquence sont **approuvés le 2026-12-02**.
 Le [lot G1](UX1-DEPENDENCIES.md) présente les versions, licences, transitives,

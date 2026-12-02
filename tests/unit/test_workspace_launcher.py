@@ -28,10 +28,15 @@ def test_invalid_config_error_does_not_echo_private_path(monkeypatch, capsys, tm
     assert "PRIVATE_PATH" not in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("editing", [False, True])
 def test_fresh_sessions_and_loopback_settings_override_ambient_environment(
-    monkeypatch, config_files, tmp_path, capsys
+    monkeypatch, config_files, tmp_path, capsys, editing
 ):
     config = config_files[0]
+    if editing:
+        from career_intelligence.workflows.profile import initialize_workspace
+
+        config = initialize_workspace(config, tmp_path / "launcher.local")
     assets = tmp_path / "frontend"
     assets.mkdir()
     (assets / "index.html").write_text("synthetic", encoding="utf-8")
@@ -55,7 +60,19 @@ def test_fresh_sessions_and_loopback_settings_override_ambient_environment(
     monkeypatch.setenv("OTEL_METRICS_EXPORTER", "otlp")
     monkeypatch.setenv("OTEL_LOGS_EXPORTER", "otlp")
     for _ in range(2):
-        assert launcher.main(["--config", str(config), "--assets", str(assets)]) == 0
+        assert (
+            launcher.main(
+                [
+                    "--config",
+                    str(config),
+                    "--assets",
+                    str(assets),
+                    *(["--edit-profile"] if editing else []),
+                ]
+            )
+            == 0
+        )
+    assert all(options["edit_profile"] is editing for options in created)
     assert created[0]["session_token"] != created[1]["session_token"]
     output = capsys.readouterr()
     assert "#session=" in output.out
@@ -67,3 +84,17 @@ def test_fresh_sessions_and_loopback_settings_override_ambient_environment(
         assert options["ws"] == "none" and options["limit_concurrency"] == 20
     assert launcher.os.environ["OTEL_SDK_DISABLED"] == "true"
     assert launcher.os.environ["OTEL_TRACES_EXPORTER"] == "none"
+
+
+def test_edit_flag_rejects_an_example_profile_without_launch(
+    monkeypatch, config_files, tmp_path, capsys
+):
+    monkeypatch.setattr(launcher.importlib.util, "find_spec", lambda _: object())
+    assets = tmp_path / "frontend"
+    (assets / "assets").mkdir(parents=True)
+    (assets / "index.html").write_text("synthetic", encoding="utf-8")
+    assert (
+        launcher.main(["--config", str(config_files[0]), "--assets", str(assets), "--edit-profile"])
+        == 2
+    )
+    assert "supported private workspace" in capsys.readouterr().err

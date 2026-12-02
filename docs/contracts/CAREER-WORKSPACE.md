@@ -5,8 +5,10 @@ La [tranche UX1](../CAREER-WORKSPACE.md) implémente désormais les consultation
 explicite de session locale `POST /api/v1/session`.
 `GET /api/v1/session` restitue son binding opaque sous cookie valide. Les DTO sont dans
 `api/contracts.py` et les types navigateur en sont générés. Les autres routes et
-modèles ci-dessous restent proposés. Aucun contrat d'écriture métier, schéma de
-stockage, hash ou budget existant n'est modifié.
+modèles ci-dessous restent proposés sauf la [parité UX2a](../SEARCH-COPILOT.md)
+approuvée le 2026-12-02 : commandes `search/drafts` pour les trois critères,
+aperçus/confirmations P2 et refiltrage séparé. Aucun schéma de stockage, hash ou
+budget existant n'est modifié ; aucune conversation durable n'est introduite.
 
 ## Réutilisation et API minimale
 
@@ -22,6 +24,8 @@ stockage, hash ou budget existant n'est modifié.
 | Budgets / confidentialité | Ledger et inspection CLI, configuration de partage | Projection minimale des contrôles effectifs ; pas de provider appelé pour afficher son état |
 
 UX1 ne livre que les consultations nécessaires à la coquille et aux opportunités.
+UX2a ajoute seulement la parité des préférences via les routes documentées ;
+les noms futurs ci-dessous restent des propositions pour les autres capacités.
 La liste des futures routes peut être `/api/v1/capabilities`, `/opportunities`,
 `/sources/health`, puis `/profile/proposals`, `/profile/proposals/{id}/confirm`
 et `/discovery/refilter`. Ces noms ne sont pas un contrat gelé ni des endpoints

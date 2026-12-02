@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from career_intelligence.shared.description import DescriptionView
 from career_intelligence.shared.opportunities import Availability, DecisionState, OpportunityReason
@@ -21,7 +21,19 @@ class BrowserQuery(BaseModel):
 
 
 class SafeError(StructuredModel):
-    code: Literal["access_denied", "invalid_request", "not_found", "unavailable", "catalog_missing"]
+    code: Literal[
+        "access_denied",
+        "invalid_request",
+        "not_found",
+        "unavailable",
+        "catalog_missing",
+        "editing_disabled",
+        "profile_conflict",
+        "invalid_criteria",
+        "proposal_expired",
+        "action_uncertain",
+        "refilter_failed",
+    ]
 
 
 class SessionReady(StructuredModel):
@@ -45,7 +57,8 @@ class SourceView(StructuredModel):
 
 class Capabilities(StructuredModel):
     contract_version: Literal[1] = 1
-    mode: Literal["local_read_only"] = "local_read_only"
+    mode: Literal["local_read_only", "local_profile_editor"] = "local_read_only"
+    search_editing: bool = False
     onboarding: Literal["unknown"] = "unknown"
     preferences: PreferencesView
     sources: tuple[SourceView, ...]
@@ -88,3 +101,81 @@ class OpportunitiesView(StructuredModel):
     selected: OpportunityView | None
     sources: tuple[SourceObservation, ...]
     source_count: int
+
+
+Criterion = Annotated[str, Field(min_length=1, max_length=120, pattern=r"^[^\r\n]+$")]
+Handle = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{32}$")]
+
+
+class SearchValues(StructuredModel):
+    roles: Annotated[list[Criterion], Field(min_length=1, max_length=20)]
+    locations: Annotated[list[Criterion], Field(max_length=20)]
+    levels: Annotated[list[Criterion], Field(max_length=20)]
+
+    @model_validator(mode="after")
+    def exact_unique_values(self):
+        for values in (self.roles, self.locations, self.levels):
+            if len(set(values)) != len(values) or any(value != value.strip() for value in values):
+                raise ValueError("Criteria must be distinct and trimmed")
+        return self
+
+
+class SearchVocabulary(StructuredModel):
+    roles: list[str]
+    locations: list[str]
+    levels: list[str]
+
+
+class SearchStart(StructuredModel):
+    message: Annotated[str, Field(max_length=2000)] = ""
+    questions: bool = False
+    replace_id: Handle | None = None
+
+
+class SearchMessage(StructuredModel):
+    revision: Annotated[int, Field(ge=0, le=100)]
+    message: Annotated[str, Field(min_length=1, max_length=2000)]
+    questions: bool = False
+
+
+class SearchPreviewRequest(StructuredModel):
+    revision: Annotated[int, Field(ge=0, le=100)]
+    values: SearchValues
+
+
+class SearchConfirm(StructuredModel):
+    revision: Annotated[int, Field(ge=0, le=100)]
+    preview_id: Handle
+    confirmed: Literal[True]
+
+    @field_validator("confirmed", mode="before")
+    @classmethod
+    def affirmative_boolean(cls, value):
+        if type(value) is not bool or value is not True:
+            raise ValueError("Explicit confirmation required")
+        return value
+
+
+class SearchRefilter(StructuredModel):
+    revision: Annotated[int, Field(ge=0, le=100)]
+
+
+class SearchDraft(StructuredModel):
+    draft_id: str
+    revision: int
+    values: SearchValues
+    current: SearchValues
+    vocabulary: SearchVocabulary
+    turns: int
+    status: Literal[
+        "draft",
+        "proposed",
+        "blocked",
+        "unrecognized",
+        "preview",
+        "saved",
+        "refiltered",
+        "uncertain",
+    ]
+    preview_id: str | None
+    question: Literal["role", "location", "level"] | None

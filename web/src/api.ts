@@ -28,13 +28,36 @@ async function failure(response: Response): Promise<ReadError> {
       value === "invalid_request" ||
       value === "not_found" ||
       value === "unavailable" ||
-      value === "catalog_missing"
+      value === "catalog_missing" ||
+      value === "editing_disabled" ||
+      value === "profile_conflict" ||
+      value === "invalid_criteria" ||
+      value === "proposal_expired" ||
+      value === "action_uncertain" ||
+      value === "refilter_failed"
     )
       code = value;
   } catch {
     /* Invalid error payloads never become user-visible provider/server text. */
   }
   return new ReadError(response.status, code);
+}
+
+export async function command<T>(path: string, payload: unknown): Promise<T> {
+  // Commands are never retried, including after an unknown network outcome.
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {
+      "X-Career-Context": contextId,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    credentials: "same-origin",
+    cache: "no-store",
+    redirect: "error",
+  });
+  if (!response.ok) throw await failure(response);
+  return response.json() as Promise<T>;
 }
 
 export async function connectSession() {
