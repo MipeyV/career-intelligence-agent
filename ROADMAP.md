@@ -1,15 +1,16 @@
 # Implementation roadmap
 
-## Current gate: career-workspace product review
+## Current gate: UX1 exact dependencies
 
 On 2026-12-01 the user requested a product/architecture review before further
 implementation, using the supplied HTML reference. [UX0](docs/PRODUCT-REORIENTATION.md)
-contains the capability inventory, journeys, proposed UX0–UX6 sequence and first
+contains the capability inventory, journeys, UX0–UX6 sequence and first
 milestone criteria; [ADR 0001](docs/adr/0001-career-workspace-frontend.md) compares
-the frontend options. Both implementation sequencing and architecture await
-approval. The earlier P0–P7 record and R1–R11 acceptance obligations remain intact;
-P3 CV import is no longer an automatic next task while this decision is pending.
-This documentation does not start a frontend rewrite or authorize dependencies.
+the frontend options. On 2026-12-02 the user approved that architecture, sequence
+and the first read-only UX1 slice (G0). The [G1 dependency lot](docs/UX1-DEPENDENCIES.md)
+is prepared for approval before installation. The earlier P0–P7 record and R1–R11
+obligations remain intact; P3 CV import follows its separate parser gate and the
+approved UX sequence. No dependency or runtime change is made by this review.
 
 Phase 1 scope and dependencies were approved on 2026-11-25. Milestones 1.1-1.6, 2.1, 2.2a–c, 2.3a–d and 2.4a–c were merged through PRs #1-#20 (including package-layout maintenance), with passing Windows/Ubuntu CI. The optional Ollama dependency set was approved on 2026-11-27. Increment 2.4b adds explicit compatible-total goal comparison, without dependencies, migrations or model calls.
 

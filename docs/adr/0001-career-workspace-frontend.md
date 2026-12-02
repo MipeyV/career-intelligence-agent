@@ -1,8 +1,10 @@
 # ADR 0001 — Interface produit et frontière applicative
 
-Date : 2026-12-01. **Statut : proposé, en attente d'approbation utilisateur.**
-La fusion du dossier de revue ne vaut pas autorisation d'installer un framework,
-d'activer un modèle ou de déployer le produit.
+Date : 2026-12-01. **Architecture acceptée par l'utilisateur le 2026-12-02 (G0),
+avec la séquence UX0–UX6 et le jalon UX1 en lecture seule.**
+Les détails de contrats restent à spécifier/tester. L'installation attend
+l'approbation du [lot exact G1](../UX1-DEPENDENCIES.md) ; l'accord G0 n'active
+ni modèle, ni nouveau stockage, ni déploiement.
 
 ## Contexte
 
@@ -13,7 +15,7 @@ qu'une conversation lexicale ; la qualité d'un agent sémantique reste à étab
 Le [prototype](../design/career-workspace-sample.html) définit des intentions UX,
 pas des contrats ni une implémentation à migrer telle quelle.
 
-## Alternatives et choix proposé
+## Alternatives et choix retenu (G0)
 
 | Dimension | A — Streamlit comme produit principal | B — React/TypeScript + API Python | Variante B — Next.js + API Python |
 | --- | --- | --- | --- |
@@ -63,7 +65,7 @@ Le [mode Data de React Router](https://reactrouter.com/start/modes) est proposé
 pour les routes, chargements et états d'attente. Ses loaders/actions seraient
 des clients des contrats Python ; ils n'implémenteraient pas les règles métier.
 
-## Architecture cible proposée
+## Architecture cible acceptée (G0)
 
 ```mermaid
 flowchart LR
@@ -141,16 +143,16 @@ profil partagé ou appel réel autorisé par cette ADR.
 
 | Porte | Décision nécessaire | Ce dossier autorise-t-il l'installation ? |
 | --- | --- | --- |
-| G0 | Architecture SPA + API, rôle de Streamlit, séquence et UX1 | Non : proposition à valider |
-| G1 | Versions/compatibilité/licences/transitives : React, TypeScript, Vite/plugin, routeur, Tailwind, primitives UI ; FastAPI/ASGI ; outils de tests et Node/package manager verrouillés | Non : dossier exact à préparer après G0, sans modifier les versions existantes en silence |
+| G0 | Architecture SPA + API, rôle de Streamlit, séquence et UX1 | Architecture approuvée le 2026-12-02 ; installation encore soumise à G1 |
+| G1 | Versions/compatibilité/licences/transitives : React, TypeScript, Vite/plugin, routeur, Tailwind, primitives UI ; FastAPI/ASGI ; outils de tests et Node/package manager verrouillés | Non : [lot exact préparé](../UX1-DEPENDENCIES.md), approbation en attente |
 | G2 | Modèle/persistance des candidatures, onboarding, conversations et roadmap ; migration, rétention, sauvegarde de l'espace complet | Non : ADR de données avant les interfaces d'écriture |
 | G3 | Parseur PDF borné et cycle des fichiers privés | Non : ancien gate P3 maintenu |
 | G4 | Dépendances LangGraph éventuelles, modèle déjà disponible, données autorisées, quotas, évaluation et activation | Non : l'extra Ollama approuvé ne suffit pas |
 | G5 | Sources réelles supplémentaires, notifications, services/canaux externes | Non : sélection et essais explicites |
 | G6 | Hébergement partagé, authentification, autorisation, isolation, coûts et exploitation | Non : hors périmètre du pilote local |
 
-Aucune version future n'est annoncée comme approuvée ou verrouillée ici. La revue
-G1 devra inclure les commandes reproductibles, l'installation Windows/Linux,
+Les versions candidates G1 ne sont pas encore approuvées. Leur revue inclut
+les commandes de résolution et le plan de vérification Windows/Linux,
 les nouveaux verrous, la stratégie de bundle/roue optionnelle et les dépendances
 nécessaires seulement au build. Base/Ollama/dashboard et le point d'entrée CLI
 `career_intelligence.cli:main` doivent rester indépendants et vérifiés.

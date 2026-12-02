@@ -1,0 +1,26 @@
+{
+  "review_date": "2026-12-02",
+  "status": "G0 approved; G1 awaiting approval",
+  "preserved_python_dependencies": 68,
+  "new_python_packages": 3,
+  "npm_entries": 327,
+  "bundled_npm_entries": 6,
+  "direct_runtime": 5,
+  "direct_dev": 22,
+  "npm_target_engine_metadata_checks_passed": true,
+  "strict_peer_resolution_passed": true,
+  "new_packages_installed": false,
+  "new_runtime_executed": false,
+  "browser_downloaded": false,
+  "base_pytest": {
+    "passed": 1462,
+    "skipped_optional_modules": 7,
+    "seconds": 97.5
+  },
+  "ruff_check": "passed",
+  "ruff_format_check": "passed",
+  "active_manifest_utf8_lf_sha256": {
+    "pyproject.toml": "4f4974ee05c80902479a209a185ca7f80e22262d2c9e4782ac6287f4c30a81a0",
+    "uv.lock": "0e74dce4e2fc1f001cc25adbc9c204c1d64d1c280ce2c52863bc542190025d94"
+  }
+}

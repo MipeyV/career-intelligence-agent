@@ -1,0 +1,42 @@
+{
+  "review_date": "2026-12-02",
+  "node": "24.23.0",
+  "npm_bundled": "11.21.3",
+  "node_files": [
+    {
+      "file": "node-v24.23.0-linux-x64.tar.xz",
+      "sha256": "2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369",
+      "url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz"
+    },
+    {
+      "file": "node-v24.23.0-win-x64.zip",
+      "sha256": "7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772",
+      "url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-win-x64.zip"
+    }
+  ],
+  "node_checksums_source": "https://nodejs.org/dist/v24.23.0/SHASUMS256.txt",
+  "node_license": "https://github.com/nodejs/node/blob/v24.23.0/LICENSE",
+  "npm_license": "https://github.com/npm/cli/blob/v11.21.3/LICENSE",
+  "playwright_version": "1.65.2",
+  "browser_source": "https://github.com/microsoft/playwright/blob/v1.65.2/packages/playwright-core/browsers.json",
+  "proposed_browser_artifacts": [
+    {
+      "name": "chromium-headless-shell",
+      "revision": "1255",
+      "installByDefault": true,
+      "browserVersion": "159.0.8154.6",
+      "title": "Chrome Headless Shell"
+    },
+    {
+      "name": "ffmpeg",
+      "revision": "1013",
+      "installByDefault": true
+    },
+    {
+      "name": "winldd",
+      "revision": "1007",
+      "installByDefault": false
+    }
+  ],
+  "browser_install_plan": "playwright install chromium --only-shell; include FFmpeg and Windows winldd auxiliaries if selected by the pinned installer; no Firefox or WebKit"
+}
