@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        extra: [base, ollama, dashboard]
+        extra: [base, ollama, dashboard, api]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -57,6 +57,8 @@ jobs:
       - run: uv run --locked --offline ${{ matrix.extra != 'base' && format('--extra {0}', matrix.extra) || '' }} python -m pytest
       - name: Check optional dashboard launcher help without starting a server
         run: uv run --locked --offline python -m career_intelligence.ui --help
+      - name: Check optional workspace launcher help without starting a server
+        run: uv run --locked --offline python -m career_intelligence.api --help
       - run: uv run --locked --offline career-intelligence config validate --config conf/settings.yml
       - name: Preview a Greenhouse fixture
         run: uv run --locked --offline career-intelligence collect --config conf/settings.yml --fixture tests/fixtures/greenhouse/initial.json
@@ -99,3 +101,42 @@ jobs:
       - run: uv build --no-build-isolation --offline
       - name: Verify installed wheel in a fresh environment
         run: uv run --locked --offline python scripts/check_distribution.py ${{ matrix.extra != 'base' && format('--extra {0}', matrix.extra) || '' }}
+
+  frontend:
+    name: Frontend (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.12.12"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked --dev --extra api
+      - name: Install reviewed portable Node with SHA-256 verification
+        run: uv run --locked --offline --extra api python scripts/install_web_toolchain.py
+      - name: Select portable runtime without global installation
+        shell: pwsh
+        run: |
+          if ($IsWindows) { $runtime = "$pwd/.tools.local/node-v24.23.0-win-x64" }
+          else { $runtime = "$pwd/.tools.local/node-v24.23.0-linux-x64/bin" }
+          $runtime | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Install locked frontend without dependency lifecycle scripts
+        run: npm ci --prefix web --ignore-scripts
+      - name: Check generated API types
+        run: uv run --locked --offline --extra api python scripts/export_web_contract.py --check
+      - run: npm run lint --prefix web
+      - run: npm run format:check --prefix web
+      - run: npm run test --prefix web
+      - run: npm run build --prefix web
+      - name: Install explicitly approved test browser
+        working-directory: web
+        run: node node_modules/@playwright/test/cli.js install chromium --only-shell
+      - run: npm run test:e2e --prefix web

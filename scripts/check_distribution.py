@@ -19,7 +19,7 @@ def run(*args: str, cwd: Path | None = None, env: dict[str, str] | None = None) 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--extra", choices=["ollama", "dashboard"])
+    parser.add_argument("--extra", choices=["ollama", "dashboard", "api"])
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     wheels = list((root / "dist").glob("*.whl"))
@@ -491,10 +491,13 @@ asyncio.run(check())
             "assert (importlib.util.find_spec('langchain_ollama') is not None) "
             f"== {bool(args.extra == 'ollama')!r}; "
             "assert (importlib.util.find_spec('streamlit') is not None) "
-            f"== {bool(args.extra == 'dashboard')!r}"
+            f"== {bool(args.extra == 'dashboard')!r}; "
+            "assert (importlib.util.find_spec('fastapi') is not None) "
+            f"== {bool(args.extra == 'api')!r}"
         )
         run(str(python), "-c", dependency_check, cwd=directory, env=env)
         run(str(python), "-m", "career_intelligence.ui", "--help", cwd=directory, env=env)
+        run(str(python), "-m", "career_intelligence.api", "--help", cwd=directory, env=env)
         dashboard_smoke = (
             "import os; from pathlib import Path; "
             "from dataclasses import replace; "
@@ -526,6 +529,27 @@ asyncio.run(check())
                 "assert path.read_bytes() == before"
             )
         run(str(python), "-c", dashboard_smoke, cwd=directory, env=env)
+        if args.extra == "api":
+            api_smoke = dashboard_smoke + (
+                "import asyncio, httpx; from career_intelligence.api.app import create_app; "
+                "token = 'synthetic-installed-wheel-00000000000000'; "
+                "app = create_app(lambda: loaded, session_token=token); "
+                "\nasync def check_api():\n"
+                "    transport = httpx.ASGITransport(app=app, client=('127.0.0.1', 1234))\n"
+                "    async with httpx.AsyncClient(transport=transport, "
+                "base_url='http://127.0.0.1:8765') as client:\n"
+                "        assert (await client.get('/api/v1/capabilities')).status_code == 401\n"
+                "        session = await client.post('/api/v1/session', headers={"
+                "'Origin': 'http://127.0.0.1:8765', 'X-Career-Bootstrap': token})\n"
+                "        assert session.status_code == 200\n"
+                "        client.headers['X-Career-Context'] = session.json()['context_id']\n"
+                "        result = await client.get('/api/v1/opportunities?decision=all')\n"
+                "        assert result.status_code == 200 and result.json()['total'] == 2\n"
+                "        assert 'source_html' not in result.text\n"
+                "        assert path.read_bytes() == before\n"
+                "asyncio.run(check_api())\n"
+            )
+            run(str(python), "-c", api_smoke, cwd=directory, env=env)
         profile_smoke = (
             "import json, os; from pathlib import Path; "
             "from career_intelligence.workflows.profile import initialize_workspace, "

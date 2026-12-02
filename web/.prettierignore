@@ -1,0 +1,6 @@
+node_modules
+dist
+package-lock.json
+src/contracts.ts
+playwright-report
+test-results

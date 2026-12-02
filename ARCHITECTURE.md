@@ -4,9 +4,9 @@
 SPA + local FastAPI adapter, the UX sequence and the read-only UX1 slice in
 [ADR 0001](docs/adr/0001-career-workspace-frontend.md). The Python architecture
 below is retained. [UX0](docs/PRODUCT-REORIENTATION.md) records the inventory and
-criteria; [G1 dependency review](docs/UX1-DEPENDENCIES.md) awaits separate approval
-before installation. No frontend, API, orchestration or storage change is
-implemented by these documents.
+criteria. The user approved [G1 dependencies](docs/UX1-DEPENDENCIES.md) on 2026-12-02.
+The [first read-only workspace](docs/CAREER-WORKSPACE.md) now adds `web/` and an
+optional `api/` presentation adapter. Domain, storage and provider contracts remain.
 
 Phase 1 architecture and dependencies were approved on 2026-11-25. Phase 1, 2.1, 2.2a–c, 2.3a–d and 2.4a–c are merged, including explicit compensation-goal comparison. The optional Ollama dependency set was approved on 2026-11-27. Offline HTTP-contract validation is complemented by one successful short synthetic job-extraction case on 2026-11-28, with unsuccessful trials recorded separately. Live matching quality and later intelligent services remain to be validated or implemented.
 
@@ -77,13 +77,19 @@ All collection is independent of candidate preferences. Store postings before fi
 
 ## 2. Package layout
 
-Implemented packages group existing responsibilities; no additional service or framework is introduced:
+Implemented packages separate domain services from presentation adapters. The React
+presentation lives in `web/`; only the optional `api/` adapter imports FastAPI/ASGI:
 
 ```text
 src/career_intelligence/
     __init__.py               # package version; no runtime I/O
     __main__.py               # python -m entry point
     config.py                 # settings, profile/watchlist models and configuration loading
+    api/
+        __init__.py           # passive optional adapter
+        __main__.py           # explicit operator config/build; loopback, no access logs/proxy trust
+        app.py                # local session boundary and read-only HTTP/static projections
+        contracts.py          # explicit browser DTOs, never config/raw records/private paths
     ui/
         __init__.py           # passive optional adapter package
         __main__.py           # guarded loopback server launch; no data CLI subprocess

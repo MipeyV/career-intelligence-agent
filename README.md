@@ -8,9 +8,12 @@ A personal job monitoring and career recommendation system, designed to grow int
 SPA + local FastAPI architecture, the UX0–UX6 sequence and the first read-only UX1
 slice in [ADR 0001](docs/adr/0001-career-workspace-frontend.md). The
 [UX0 review](docs/PRODUCT-REORIENTATION.md) retains the capability inventory and
-acceptance criteria. [Exact dependencies (G1)](docs/UX1-DEPENDENCIES.md) are ready
-for review and still await approval before installation. No new application is
-implemented by these documents. Earlier milestones and release obligations remain.
+acceptance criteria. The user also approved the [exact dependency lot G1](docs/UX1-DEPENDENCIES.md)
+on 2026-12-02. The first [Career Workspace](docs/CAREER-WORKSPACE.md) now implements
+seven routes, local light/dark themes and read-only opportunities through an optional
+FastAPI adapter. The Copilot, application tracker and roadmap remain unavailable in
+this new interface; Streamlit retains the existing conversation/profile actions.
+Earlier release obligations remain.
 
 **Product direction approved on 2026-11-30:** deliver a complete local browser
 journey for personal job searching from January 2027, then prepare a pilot for
