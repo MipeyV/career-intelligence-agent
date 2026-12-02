@@ -34,35 +34,35 @@ fixe le graphe complet ; l'[inventaire](dependencies/ux1/npm-inventory.json)
 contient versions, licences déclarées, moteurs, pairs, dépendances, scripts et
 sources de métadonnées de chaque entrée.
 
-| Paquet | Version | Licence d?clar?e | Usage |
+| Paquet | Version | Licence déclarée | Usage |
 | --- | --- | --- | --- |
-| `react` (Production) | 19.3.1 | MIT | Composants de pr?sentation |
+| `react` (Production) | 19.3.1 | MIT | Composants de présentation |
 | `react-dom` (Production) | 19.3.1 | MIT | Rendu navigateur |
 | `react-router` (Production) | 8.5.3 | MIT | Routes et chargements Data |
 | `@radix-ui/react-dialog` (Production) | 1.3.1 | MIT | Panneau mobile et gestion du focus |
-| `@radix-ui/react-dropdown-menu` (Production) | 2.2.1 | MIT | Menu de th?me au clavier |
-| `typescript` (D?veloppement/test) | 6.0.3 | Apache-2.0 | Types statiques, version compatible avec le linter |
-| `vite` (D?veloppement/test) | 8.4.1 | MIT | Serveur local de d?veloppement et build statique |
-| `@vitejs/plugin-react` (D?veloppement/test) | 6.3.1 | MIT | Int?gration React dans Vite |
-| `tailwindcss` (D?veloppement/test) | 4.3.5 | MIT | Tokens et styles locaux |
-| `@tailwindcss/vite` (D?veloppement/test) | 4.3.5 | MIT | Compilation des styles par Vite |
-| `@types/node` (D?veloppement/test) | 24.19.4 | MIT | Types du runtime de build 24 |
-| `@types/react` (D?veloppement/test) | 19.3.3 | MIT | Types des composants React |
-| `@types/react-dom` (D?veloppement/test) | 19.3.0 | MIT | Types du rendu React DOM |
-| `vitest` (D?veloppement/test) | 5.1.2 | MIT | Tests unitaires et de composants |
-| `jsdom` (D?veloppement/test) | 31.0.1 | MIT | DOM synth?tique pour les tests |
-| `@testing-library/react` (D?veloppement/test) | 16.3.3 | MIT | Tests des comportements visibles |
-| `@testing-library/user-event` (D?veloppement/test) | 14.6.14 | MIT | Interactions clavier/souris simul?es |
-| `@testing-library/jest-dom` (D?veloppement/test) | 8.0.0 | MIT | Assertions DOM de Vitest |
-| `@playwright/test` (D?veloppement/test) | 1.65.2 | Apache-2.0 | Parcours navigateur synth?tiques |
-| `@axe-core/playwright` (D?veloppement/test) | 4.14.1 | MPL-2.0 | Contr?les automatis?s d?accessibilit? |
-| `eslint` (D?veloppement/test) | 10.16.0 | MIT | Analyse statique frontend |
-| `@eslint/js` (D?veloppement/test) | 10.0.1 | MIT | R?gles JavaScript standard |
-| `typescript-eslint` (D?veloppement/test) | 8.74.0 | MIT | Analyse des fichiers TypeScript |
-| `eslint-plugin-react-hooks` (D?veloppement/test) | 7.1.1 | MIT | R?gles des hooks React |
-| `eslint-plugin-react-refresh` (D?veloppement/test) | 0.5.8 | MIT | Fronti?re des composants de d?veloppement |
-| `globals` (D?veloppement/test) | 17.15.0 | MIT | D?claration explicite des globals navigateur/build |
-| `prettier` (D?veloppement/test) | 3.10.1 | MIT | Formatage d?terministe |
+| `@radix-ui/react-dropdown-menu` (Production) | 2.2.1 | MIT | Menu de thème au clavier |
+| `typescript` (Développement/test) | 6.0.3 | Apache-2.0 | Types statiques, version compatible avec le linter |
+| `vite` (Développement/test) | 8.4.1 | MIT | Serveur local de développement et build statique |
+| `@vitejs/plugin-react` (Développement/test) | 6.3.1 | MIT | Intégration React dans Vite |
+| `tailwindcss` (Développement/test) | 4.3.5 | MIT | Tokens et styles locaux |
+| `@tailwindcss/vite` (Développement/test) | 4.3.5 | MIT | Compilation des styles par Vite |
+| `@types/node` (Développement/test) | 24.19.4 | MIT | Types du runtime de build 24 |
+| `@types/react` (Développement/test) | 19.3.3 | MIT | Types des composants React |
+| `@types/react-dom` (Développement/test) | 19.3.0 | MIT | Types du rendu React DOM |
+| `vitest` (Développement/test) | 5.1.2 | MIT | Tests unitaires et de composants |
+| `jsdom` (Développement/test) | 31.0.1 | MIT | DOM synthétique pour les tests |
+| `@testing-library/react` (Développement/test) | 16.3.3 | MIT | Tests des comportements visibles |
+| `@testing-library/user-event` (Développement/test) | 14.6.14 | MIT | Interactions clavier/souris simulées |
+| `@testing-library/jest-dom` (Développement/test) | 8.0.0 | MIT | Assertions DOM de Vitest |
+| `@playwright/test` (Développement/test) | 1.65.2 | Apache-2.0 | Parcours navigateur synthétiques |
+| `@axe-core/playwright` (Développement/test) | 4.14.1 | MPL-2.0 | Contrôles automatisés d'accessibilité |
+| `eslint` (Développement/test) | 10.16.0 | MIT | Analyse statique frontend |
+| `@eslint/js` (Développement/test) | 10.0.1 | MIT | Règles JavaScript standard |
+| `typescript-eslint` (Développement/test) | 8.74.0 | MIT | Analyse des fichiers TypeScript |
+| `eslint-plugin-react-hooks` (Développement/test) | 7.1.1 | MIT | Règles des hooks React |
+| `eslint-plugin-react-refresh` (Développement/test) | 0.5.8 | MIT | Frontière des composants de développement |
+| `globals` (Développement/test) | 17.15.0 | MIT | Déclaration explicite des globals navigateur/build |
+| `prettier` (Développement/test) | 3.10.1 | MIT | Formatage déterministe |
 
 Radix est limité à deux primitives : panneau mobile accessible et menu de thème.
 Leur présence ne remplace pas les tests de focus/clavier. Les composants visuels
@@ -147,7 +147,7 @@ autorisé implicitement. Si le build exige une exception, revoir précisément c
 exception avant de l'activer. Les binaires précompilés restent du code exécuté
 pendant le build même lorsque les scripts d'installation sont désactivés.
 
-| Licence npm d?clar?e | Entr?es |
+| Licence npm déclarée | Entrées |
 | --- | --- |
 | 0BSD | 2 |
 | Apache-2.0 | 21 |
